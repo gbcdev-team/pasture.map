@@ -1,0 +1,215 @@
+:root {
+  --bg: #f4f4f5;
+  --panel: #ffffff;
+  --text: #18181b;
+  --muted: #71717a;
+  --border: #e4e4e7;
+  --accent: #2563eb;
+  --green: #d4f0cf;
+  --orange: #f6c3a7;
+  --pink: #e39fdc;
+  --blue: #8ccff0;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  order: 2; /* 화면 하단에 배치 */
+  padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, .05);
+  z-index: 10;
+}
+header h1 { font-size: 18px; margin: 0 auto 0 0; }
+.search {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  width: 200px;
+}
+.btn {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 14px;
+  cursor: pointer;
+}
+.status { font-size: 13px; color: var(--muted); width: 100%; }
+
+main { flex: 1; min-height: 0; position: relative; }
+.map-scroll {
+  height: 100%;
+  overflow: auto;
+  display: flex; /* 지도가 작을 때 가운데 정렬 */
+  container-type: size;
+  padding: 16px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.map {
+  --zoom: 1;
+  position: relative;
+  /* 기본 크기: 화면 가로·세로 안에 전부 들어오는 크기의 90% */
+  width: calc(min(100cqw, 100cqh * 1920 / 1080, 1600px) * 0.9 * var(--zoom));
+  flex-shrink: 0;
+  margin: auto;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+  overflow: hidden;
+}
+.map img { display: block; width: 100%; height: auto; user-select: none; }
+
+.seat {
+  position: absolute;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.seat:focus-visible, .seat:active {
+  border-color: var(--accent);
+  background: rgba(37, 99, 235, .12);
+  outline: none;
+}
+@media (hover: hover) {
+  .btn:hover, .zoom button:hover { background: var(--bg); }
+  .seat:hover { border-color: var(--accent); background: rgba(37, 99, 235, .12); }
+}
+
+.zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+  overflow: hidden;
+  z-index: 5;
+}
+.zoom button {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: var(--panel);
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text);
+}
+.zoom button + button { border-top: 1px solid var(--border); }
+.zoom .fit { font-size: 12px; }
+.seat.match {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, .18);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, .25);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse { to { box-shadow: 0 0 0 8px rgba(220, 38, 38, .1); } }
+
+dialog {
+  border: none;
+  border-radius: 14px;
+  padding: 0;
+  width: min(380px, calc(100vw - 32px));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .4); }
+.popup-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.popup-head h2 { margin: 0; font-size: 20px; outline: none; }
+.badge {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #18181b;
+}
+.badge.green  { background: var(--green); }
+.badge.orange { background: var(--orange); }
+.badge.pink   { background: var(--pink); }
+.badge.blue   { background: var(--blue); }
+.close {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: none;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+}
+.popup-body { padding: 12px 20px 20px; font-size: 14px; max-height: 60vh; overflow-y: auto; }
+.count { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.roster { list-style: none; margin: 0; padding: 0; }
+.roster li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.roster li:last-child { border-bottom: none; }
+.roster .num { width: 20px; color: var(--muted); font-size: 12px; text-align: right; }
+.roster .name { font-weight: 600; }
+.roster .note { font-size: 12px; padding: 2px 6px; border-radius: 4px; background: var(--bg); color: var(--muted); }
+.roster li.hit .name { color: #dc2626; }
+.empty { color: var(--muted); padding: 12px 0; }
+
+.btn-long { display: inline; }
+
+@media (max-width: 600px) {
+  header { gap: 8px 10px; padding: 10px 16px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  main { padding-top: env(safe-area-inset-top); }
+  header h1 { font-size: 17px; }
+  .btn { padding: 8px 12px; font-size: 13px; }
+  .btn-long { display: none; }
+  .search { order: 3; width: 100%; font-size: 16px; padding: 10px 12px; } /* 16px 미만이면 iOS가 확대함 */
+  .status { order: 4; font-size: 12px; }
+  .map-scroll { padding: 8px; }
+
+  /* 팝업 → 하단 시트 */
+  dialog {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+    animation: sheet-up .2s ease-out;
+  }
+  .popup-head { padding: 14px 16px 10px; }
+  .popup-head h2 { font-size: 18px; }
+  .popup-body {
+    max-height: 65dvh;
+    padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .roster li { padding: 12px 0; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }

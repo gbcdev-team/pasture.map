@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>좌석 배치도</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+  <header>
+    <h1>좌석 배치도</h1>
+    <input id="search" class="search" type="search" placeholder="목자·목원 이름 검색">
+    <button id="loadBtn" class="btn" type="button">명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
+    <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" hidden>
+    <div id="status" class="status"></div>
+  </header>
+
+  <main>
+    <div id="mapScroll" class="map-scroll">
+      <div id="map" class="map">
+        <img src="assets/seatmap.jpg" alt="좌석 배치도" width="1920" height="1080">
+      </div>
+    </div>
+    <div class="zoom">
+      <button id="zoomIn" type="button" aria-label="확대">+</button>
+      <button id="zoomOut" type="button" aria-label="축소">−</button>
+      <button id="zoomFit" class="fit" type="button" aria-label="화면에 맞춤">맞춤</button>
+    </div>
+  </main>
+
+  <dialog id="popup">
+    <div class="popup-head">
+      <h2 id="pName" tabindex="-1" autofocus></h2>
+      <span id="pZone" class="badge"></span>
+      <button class="close" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="popup-body">
+      <p id="pCount" class="count"></p>
+      <ul id="pList" class="roster"></ul>
+    </div>
+  </dialog>
+
+  <script src="js/data/seats.js?v=3"></script>
+  <script src="js/data/members.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+</body>
+</html>

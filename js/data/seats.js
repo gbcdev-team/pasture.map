@@ -1,0 +1,108 @@
+// 좌석 위치 데이터 (seatmap.jpg 1920×1080 기준 픽셀 좌표)
+// zone: green | orange | pink | blue
+const MAP_WIDTH = 1920;
+const MAP_HEIGHT = 1080;
+
+const SEATS = [
+  // 상단 테이블 (초록)
+  { id: "G01", name: "이준",   zone: "green", x: 660,  y: 37,  w: 123, h: 57 },
+  { id: "G02", name: "정지혁", zone: "green", x: 942,  y: 28,  w: 123, h: 57 },
+  { id: "G03", name: "이태영", zone: "green", x: 1205, y: 25,  w: 123, h: 57 },
+
+  // 우측 상단 (분홍)
+  { id: "P01", name: "김류미", zone: "pink", x: 1473, y: 3,   w: 122, h: 56 },
+  { id: "P02", name: "백근장", zone: "pink", x: 1605, y: 0,   w: 122, h: 56 },
+  { id: "P03", name: "고명환", zone: "pink", x: 1473, y: 68,  w: 122, h: 56 },
+  { id: "P04", name: "윤지은", zone: "pink", x: 1605, y: 65,  w: 122, h: 56 },
+  { id: "P05", name: "백승혜", zone: "pink", x: 1449, y: 146, w: 124, h: 56 },
+  { id: "P06", name: "김종관", zone: "pink", x: 1640, y: 143, w: 124, h: 56 },
+  { id: "P07", name: "이주희", zone: "pink", x: 1548, y: 195, w: 124, h: 56 },
+  { id: "P08", name: "노지희", zone: "pink", x: 1449, y: 248, w: 124, h: 56 },
+  { id: "P09", name: "안정선", zone: "pink", x: 1643, y: 248, w: 124, h: 56 },
+
+  // 좌측 (초록)
+  { id: "G04", name: "곽주영", zone: "green", x: 383, y: 248, w: 124, h: 56 },
+  { id: "G05", name: "기영윤", zone: "green", x: 523, y: 264, w: 124, h: 56 },
+  { id: "G06", name: "손민서", zone: "green", x: 377, y: 304, w: 124, h: 56 },
+  { id: "G07", name: "김하늘", zone: "green", x: 507, y: 322, w: 124, h: 56 },
+  { id: "G08", name: "김은정", zone: "green", x: 641, y: 306, w: 124, h: 56 },
+  { id: "G09", name: "정연우", zone: "green", x: 199, y: 382, w: 124, h: 56 },
+  { id: "G10", name: "이주하", zone: "green", x: 341, y: 370, w: 124, h: 56 },
+  { id: "G11", name: "이주원", zone: "green", x: 469, y: 388, w: 124, h: 56 },
+  { id: "G12", name: "최정원", zone: "green", x: 627, y: 365, w: 124, h: 56 },
+  { id: "G13", name: "권민주", zone: "green", x: 313, y: 432, w: 124, h: 56 },
+  { id: "G14", name: "이민영", zone: "green", x: 587, y: 430, w: 124, h: 56 },
+  { id: "G15", name: "이나현", zone: "green", x: 174, y: 454, w: 124, h: 56 },
+  { id: "G16", name: "최준혁", zone: "green", x: 442, y: 461, w: 124, h: 56 },
+  { id: "G17", name: "강태원", zone: "green", x: 575, y: 494, w: 124, h: 56 },
+  { id: "G18", name: "김준혁", zone: "green", x: 307, y: 498, w: 124, h: 56 },
+  { id: "G19", name: "권예림", zone: "green", x: 420, y: 538, w: 124, h: 56 },
+  { id: "G20", name: "박은서", zone: "green", x: 295, y: 562, w: 124, h: 56 },
+  { id: "G21", name: "최석훈", zone: "green", x: 541, y: 565, w: 124, h: 56 },
+  { id: "G22", name: "정지혁", zone: "green", x: 466, y: 619, w: 124, h: 56 },
+  { id: "G23", name: "이한나", zone: "green", x: 493, y: 683, w: 124, h: 56 },
+
+  // 좌측 (주황)
+  { id: "O01", name: "견재우", zone: "orange", x: 124, y: 547, w: 124, h: 56 },
+  { id: "O02", name: "김규홍", zone: "orange", x: 183, y: 610, w: 124, h: 56 },
+  { id: "O03", name: "신현우", zone: "orange", x: 333, y: 636, w: 124, h: 56 },
+  { id: "O04", name: "황예진", zone: "orange", x: 204, y: 683, w: 124, h: 56 },
+  { id: "O05", name: "백승재", zone: "orange", x: 362, y: 698, w: 124, h: 56 },
+  { id: "O06", name: "최유나", zone: "orange", x: 247, y: 750, w: 124, h: 56 },
+  { id: "O07", name: "이예빈", zone: "orange", x: 393, y: 760, w: 124, h: 56 },
+  { id: "O08", name: "오창현", zone: "orange", x: 254, y: 812, w: 124, h: 56 },
+  { id: "O09", name: "황지우", zone: "orange", x: 393, y: 825, w: 124, h: 56 },
+
+  // 가운데 (주황)
+  { id: "O10", name: "이유진",   zone: "orange", x: 896,  y: 355, w: 124, h: 56 },
+  { id: "O11", name: "강하영",   zone: "orange", x: 1046, y: 357, w: 124, h: 56 },
+  { id: "O12", name: "김민규",   zone: "orange", x: 1205, y: 357, w: 124, h: 56 },
+  { id: "O13", name: "황지인",   zone: "orange", x: 928,  y: 429, w: 124, h: 56 },
+  { id: "O14", name: "유승연",   zone: "orange", x: 1078, y: 429, w: 124, h: 56 },
+  { id: "O15", name: "윤예은",   zone: "orange", x: 1213, y: 424, w: 124, h: 56 },
+  { id: "O16", name: "김채린",   zone: "orange", x: 875,  y: 490, w: 124, h: 56 },
+  { id: "O17", name: "우상규",   zone: "orange", x: 1015, y: 492, w: 124, h: 56 },
+  { id: "O18", name: "서다연",   zone: "orange", x: 1163, y: 492, w: 124, h: 56 },
+  { id: "O19", name: "곽호진",   zone: "orange", x: 1290, y: 488, w: 124, h: 56 },
+  { id: "O20", name: "서은영",   zone: "orange", x: 863,  y: 550, w: 124, h: 56 },
+  { id: "O21", name: "서한솔",   zone: "orange", x: 1003, y: 556, w: 124, h: 56 },
+  { id: "O22", name: "김밀알",   zone: "orange", x: 1146, y: 556, w: 124, h: 56 },
+  { id: "O23", name: "견재현",   zone: "orange", x: 1283, y: 556, w: 124, h: 56 },
+  { id: "O24", name: "정슬기",   zone: "orange", x: 781,  y: 615, w: 124, h: 56 },
+  { id: "O25", name: "송유나",   zone: "orange", x: 911,  y: 615, w: 124, h: 56 },
+  { id: "O26", name: "남궁준서", zone: "orange", x: 1049, y: 614, w: 124, h: 56 },
+  { id: "O27", name: "주형돈",   zone: "orange", x: 1183, y: 614, w: 124, h: 56 },
+  { id: "O28", name: "김정혜",   zone: "orange", x: 799,  y: 687, w: 124, h: 56 },
+  { id: "O29", name: "박윤겸",   zone: "orange", x: 929,  y: 685, w: 124, h: 56 },
+  { id: "O30", name: "유하겸",   zone: "orange", x: 1058, y: 680, w: 124, h: 56 },
+  { id: "O31", name: "신하은",   zone: "orange", x: 776,  y: 753, w: 124, h: 56 },
+  { id: "O32", name: "김원겸",   zone: "orange", x: 916,  y: 756, w: 124, h: 56 },
+  { id: "O33", name: "오수영",   zone: "orange", x: 722,  y: 823, w: 124, h: 56 },
+  { id: "O34", name: "민영기",   zone: "orange", x: 880,  y: 820, w: 124, h: 56 },
+  { id: "O35", name: "김수호",   zone: "orange", x: 682,  y: 880, w: 124, h: 56 },
+  { id: "O36", name: "김하영",   zone: "orange", x: 816,  y: 880, w: 124, h: 56 },
+  { id: "O37", name: "이강무",   zone: "orange", x: 950,  y: 873, w: 124, h: 56 },
+
+  // 가운데 (파랑)
+  { id: "B01", name: "김세진", zone: "blue", x: 1317, y: 635, w: 136, h: 58 },
+  { id: "B02", name: "김민주", zone: "blue", x: 1187, y: 680, w: 136, h: 58 },
+  { id: "B03", name: "박신웅", zone: "blue", x: 1140, y: 742, w: 136, h: 58 },
+  { id: "B04", name: "고다은", zone: "blue", x: 1289, y: 738, w: 136, h: 58 },
+  { id: "B05", name: "김남혁", zone: "blue", x: 1157, y: 812, w: 136, h: 58 },
+  { id: "B06", name: "신혁준", zone: "blue", x: 1313, y: 808, w: 136, h: 58 },
+  { id: "B07", name: "주희언", zone: "blue", x: 1233, y: 880, w: 136, h: 58 },
+
+  // 우측 (파랑)
+  { id: "B08", name: "이인선", zone: "blue", x: 1436, y: 411, w: 136, h: 58 },
+  { id: "B09", name: "소윤호", zone: "blue", x: 1581, y: 392, w: 136, h: 58 },
+  { id: "B10", name: "이선교", zone: "blue", x: 1597, y: 453, w: 136, h: 58 },
+  { id: "B11", name: "조지훈", zone: "blue", x: 1456, y: 479, w: 136, h: 58 },
+  { id: "B12", name: "오별님", zone: "blue", x: 1621, y: 514, w: 136, h: 58 },
+  { id: "B13", name: "강지영", zone: "blue", x: 1476, y: 540, w: 136, h: 58 },
+  { id: "B14", name: "송재우", zone: "blue", x: 1627, y: 578, w: 136, h: 58 },
+  { id: "B15", name: "정기성", zone: "blue", x: 1485, y: 609, w: 136, h: 58 },
+  { id: "B16", name: "홍제희", zone: "blue", x: 1628, y: 646, w: 136, h: 58 },
+  { id: "B17", name: "최유진", zone: "blue", x: 1486, y: 677, w: 136, h: 58 },
+  { id: "B18", name: "이영원", zone: "blue", x: 1645, y: 708, w: 136, h: 58 },
+  { id: "B19", name: "빈미연", zone: "blue", x: 1505, y: 742, w: 136, h: 58 },
+];
