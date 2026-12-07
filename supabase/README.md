@@ -6,14 +6,14 @@
 
 ```
 담당자 브라우저: 엑셀/CSV 읽기 → 목원 이름은 maskName()으로 가림, 목자 이름은 좌석ID로 바꿈
-                 → replace_roster() 호출 (원문 이름은 서버로 가지 않음)
-Supabase:        roster(마스킹된 이름) + roster_access(허용 이메일·역할) + RLS
+                 → pasture_map_replace_roster() 호출 (원문 이름은 서버로 가지 않음)
+Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(허용 이메일·역할) + RLS
 목자 브라우저:   이메일 6자리 코드 로그인 → roster 읽기 → 화면 표시
 ```
 
-- `roster.member_masked`에는 `*`가 없는 2글자 이상 이름이 들어갈 수 없다(DB 제약). 원문이 실수로 올라오는 것을 서버가 막는다.
-- 읽기: `roster_access`에 이메일이 있는 로그인 사용자만 가능하다.
-- 교체: `role = 'admin'`인 사용자만 `replace_roster()`로 할 수 있다. 삭제와 삽입은 한 트랜잭션에서 처리한다.
+- `pasture_map_roster.member_masked`에는 `*`가 없는 2글자 이상 이름이 들어갈 수 없다(DB 제약). 원문이 실수로 올라오는 것을 서버가 막는다.
+- 읽기: `pasture_map_access`에 이메일이 있는 로그인 사용자만 가능하다.
+- 교체: `role = 'admin'`인 사용자만 `pasture_map_replace_roster()`로 할 수 있다. 삭제와 삽입은 한 트랜잭션에서 처리한다.
 - 좌석ID가 없고 목자 이름으로도 좌석을 하나로 특정할 수 없는 행은 올리지 않는다(확인 창에 제외 인원 표시).
 - `config.js`가 비어 있으면 목데이터와 이 탭에서만 쓰는 로컬 불러오기로 동작한다(Supabase 없이).
 
@@ -36,11 +36,11 @@ Supabase:        roster(마스킹된 이름) + roster_access(허용 이메일·�
 1. Authentication → Users → **Add user** → *Create new user*에서 이메일을 입력한다(비밀번호 없이, Auto Confirm 체크).
 2. SQL Editor:
    ```sql
-   insert into public.roster_access (email, role) values ('mokja@example.com', 'viewer');
+   insert into public.pasture_map_access (email, role) values ('mokja@example.com', 'viewer');
    -- 담당자: role 'admin'
    ```
 
-제거할 때는 `delete from public.roster_access where email = '...';`를 실행한다. 이것만으로 다음 요청부터 명단이 보이지 않는다. Users에서도 삭제하면 이후 로그인 자체가 막힌다.
+제거할 때는 `delete from public.pasture_map_access where email = '...';`를 실행한다. 이것만으로 다음 요청부터 명단이 보이지 않는다. Users에서도 삭제하면 이후 로그인 자체가 막힌다.
 
 ## 명단 갱신 (담당자)
 

@@ -150,7 +150,7 @@ async function refreshRole() {
   signedIn = !!session;
   role = null;
   if (signedIn) {
-    const { data } = await sb.from("roster_access").select("role").maybeSingle();
+    const { data } = await sb.from("pasture_map_access").select("role").maybeSingle();
     role = data?.role ?? null;
   }
   authBtn.hidden = false;
@@ -182,7 +182,7 @@ function useMock(source) {
 async function useDefault() {
   resetBtn.hidden = true;
   if (sb && role) {
-    const { data, error } = await sb.from("roster").select("seat_id, member_masked, note");
+    const { data, error } = await sb.from("pasture_map_roster").select("seat_id, member_masked, note");
     if (!error) {
       setMembers(data.map(r => ({ "좌석ID": r.seat_id ?? "", "목원": r.member_masked, "비고": r.note })), "서버 명단");
       return;
@@ -209,7 +209,7 @@ async function uploadToServer(rows, fileName) {
   const skipped = members.length - payload.length;
   const skipNote = skipped ? ` (좌석을 찾지 못한 ${skipped}명 제외)` : "";
   if (!confirm(`서버 명단 전체를 ${fileName}의 목원 ${payload.length}명으로 바꿉니다${skipNote}. 계속할까요?`)) return;
-  const { data, error } = await sb.rpc("replace_roster", { rows: payload });
+  const { data, error } = await sb.rpc("pasture_map_replace_roster", { rows: payload });
   // 오류 메시지에 행 내용(이름)이 섞일 수 있어 코드만 표시
   if (error) {
     statusEl.textContent = `서버에 올리지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`;
