@@ -163,3 +163,7 @@ data/real*
 data/*.private.csv
 
 .DS_Store
+
+# 로컬 도구 작업 폴더 (Serena, Shrimp Task Manager)
+.serena/
+.shrimp_data/
