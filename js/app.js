@@ -273,7 +273,7 @@ const sb = window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 const authBtn = document.getElementById("authBtn");
-const resetBtn = document.getElementById("resetBtn");
+const loadBtn = document.getElementById("loadBtn");
 let signedIn = false;
 let role = null; // 허용 목록의 역할: "viewer" | "admin" | null
 
@@ -286,26 +286,11 @@ async function refreshRole() {
     role = data?.role ?? null;
   }
   authBtn.hidden = false;
+  loadBtn.hidden = role !== "admin"; // 명단 불러오기는 admin만
   authBtn.textContent = signedIn ? "로그아웃" : "로그인";
   authBtn.classList.toggle("primary", !signedIn); // 로그인만 강조, 로그아웃은 outline
 }
 
-// 로컬로 불러온 명단은 sessionStorage에만 보관 (새로고침 유지, 탭을 닫으면 삭제, 서버 전송 없음)
-const SESSION_KEY = "uploadedRoster";
-function saveSession(rows, fileName) {
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ rows, fileName })); } catch {}
-}
-function loadSession() {
-  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; }
-}
-function clearSession() {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch {}
-}
-
-function useUploaded(rows, fileName) {
-  setMembers(rows, `불러온 파일: ${fileName} (이 탭을 닫으면 지워짐)`);
-  resetBtn.hidden = false;
-}
 function useMock(source) {
   const wb = XLSX.read(DEFAULT_MEMBERS_CSV, { type: "string" });
   setMembers(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" }), source);
@@ -313,7 +298,6 @@ function useMock(source) {
 
 // 기본 명단: 허용된 계정이면 서버 명단, 아니면 목데이터
 async function useDefault() {
-  resetBtn.hidden = true;
   // 서버 명단은 로그인 없이도 공개로 읽는다 (쓰기는 admin만)
   if (sb) {
     const { data, error } = await sb.from("pasture_map_roster").select("seat_id, member_masked, note");
@@ -349,7 +333,6 @@ async function uploadToServer(rows, fileName) {
     statusEl.textContent = `서버에 올리지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`;
     return;
   }
-  clearSession();
   await useDefault();
   statusEl.textContent += ` · 방금 ${data}명 올림`;
 }
@@ -364,29 +347,20 @@ function setMenu(open) {
 menuBtn.addEventListener("click", () => setMenu(!headerEl.classList.contains("menu-open")));
 document.addEventListener("click", e => { if (!e.target.closest("#menuBtn")) setMenu(false); });
 
-// 엑셀/CSV 불러오기 (admin이면 서버로, 아니면 이 탭에서만)
+// 엑셀/CSV 불러오기: admin만 버튼이 보이고, 불러온 명단은 서버 명단을 교체한다
 const fileInput = document.getElementById("fileInput");
-document.getElementById("loadBtn").addEventListener("click", () => fileInput.click());
+loadBtn.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
-  if (!file) return;
+  if (!file || !sb || role !== "admin") return;
   try {
     const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-    if (sb && role === "admin") {
-      await uploadToServer(rows, file.name);
-    } else {
-      useUploaded(rows, file.name);
-      saveSession(rows, file.name);
-    }
+    await uploadToServer(rows, file.name);
   } catch (err) {
     statusEl.textContent = `파일을 읽지 못했습니다: ${err.message}`;
   }
   fileInput.value = "";
-});
-resetBtn.addEventListener("click", () => {
-  clearSession();
-  useDefault();
 });
 
 // 로그인: 이메일로 받은 링크를 누르면 이 페이지로 돌아와 로그인된다 (허용 목록에 없는 이메일은 계정을 만들지 않음)
@@ -399,7 +373,6 @@ const loginSubmit = document.getElementById("loginSubmit");
 authBtn.addEventListener("click", async () => {
   if (signedIn) {
     await sb.auth.signOut();
-    clearSession();
     await refreshRole();
     await useDefault();
     return;
@@ -425,15 +398,13 @@ loginForm.addEventListener("submit", async e => {
 loginDlg.querySelector(".close").addEventListener("click", () => loginDlg.close());
 loginDlg.addEventListener("click", e => { if (e.target === loginDlg) loginDlg.close(); });
 
-// 시작: 이 탭에서 불러온 명단 → 서버 명단(허용 계정) → 목데이터 순
+// 시작: 서버 명단(공개) → 목데이터 순
 async function start() {
   if (!window.XLSX) {
     statusEl.textContent = "엑셀 라이브러리를 불러오지 못했습니다 (인터넷 연결 확인)";
     return;
   }
   if (sb) await refreshRole().catch(() => {});
-  const saved = loadSession();
-  if (saved && Array.isArray(saved.rows)) useUploaded(saved.rows, saved.fileName);
-  else await useDefault();
+  await useDefault();
 }
 start();

@@ -3,9 +3,9 @@
 이 프로젝트는 교회 목장(소그룹) 명단을 다룬다. 실명은 민감 정보로 취급한다.
 
 - 저장소에는 **목데이터(가상 이름)만** 둔다. 실제 명단 파일(엑셀/CSV)을 커밋·복사·data/에 저장하지 않는다.
-- 실제 명단은 런타임에 사용자가 '명단 불러오기'로 브라우저에서만 읽는다. 아래 두 예외 말고는 서버 전송·localStorage·IndexedDB·쿠키 저장·외부 API 호출을 추가하지 않는다.
-  - 예외 1 (로컬): 새로고침 유지를 위해 불러온 명단을 **sessionStorage**(`app.js`의 `SESSION_KEY`)에만 둔다. 탭을 닫으면 브라우저가 지우고, '기본 명단으로' 버튼으로 즉시 지울 수 있다.
-  - 예외 2 (Supabase): admin이 올릴 때 **`maskName()`을 거친 이름만** `pasture_map_replace_roster()`로 보낸다. 원문 이름을 서버로 보내는 코드는 만들지 않는다. `pasture_map_roster.member_masked`의 DB 제약을 풀지 않는다.
+- 실제 명단은 런타임에 admin이 '명단 불러오기'(admin에게만 보임)로 브라우저에서만 읽는다. 아래 예외 말고는 서버 전송·sessionStorage·localStorage·IndexedDB·쿠키 저장·외부 API 호출을 추가하지 않는다.
+  - 로컬로 불러온 명단은 **메모리에만** 둔다(새로고침하면 사라짐). 2026-12-07 사용자 결정으로 sessionStorage 보관도 없앴으니 다시 추가하지 않는다.
+  - 예외 (Supabase): admin이 올릴 때 **`maskName()`을 거친 이름만** `pasture_map_replace_roster()`로 보낸다. 원문 이름을 서버로 보내는 코드는 만들지 않는다. `pasture_map_roster.member_masked`의 DB 제약을 풀지 않는다.
   - `pasture_map_roster` 읽기는 **공개**다(2026-12-07 사용자 결정: 마스킹된 이름·좌석ID·비고를 비로그인에게도 표시). `anon`에는 이 테이블의 `select`만 준다. 쓰기는 `pasture_map_replace_roster()`(admin 확인)로만, `pasture_map_access`는 로그인 사용자 본인 행만 읽는다. 이 범위를 넘는 권한을 추가하지 않는다. `service_role` key는 저장소·클라이언트에 두지 않는다.
   - 공개 명단이므로 서버에는 원문 이름을 절대 올리지 않는다. 새 열을 추가하면 공개해도 되는지 먼저 검토한다.
   - 목자 이름도 서버로 보내지 않는다. 업로드 전에 좌석ID로 바꾼다(`seatIdOf`).

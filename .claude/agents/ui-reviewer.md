@@ -19,7 +19,7 @@ memory: project
 - [ ] `body`의 `height: 100dvh` + `overflow: hidden` 유지, `main`의 `min-height: 0`
 - [ ] 상단 `header`는 `padding-top`, 하단 `.booking`은 `padding-bottom`에 `max(Npx, env(safe-area-inset-*))`
 - [ ] 좌석 첫 탭은 선택(`.selected`, `aria-pressed`)만, 하단 바 "명단 보기"로 시트 열림
-- [ ] `viewport-fit=cover` 메타 유지, 좁은 폭에서 `.btn-long` 숨김 등 반응형 동작
+- [ ] `viewport-fit=cover` 메타 유지, 상단 바 상태 문구가 한 줄(넘치면 말줄임) 등 반응형 동작
 - [ ] 가로 스크롤은 `.map-scroll` 내부에서만 발생
 
 **확대/축소**

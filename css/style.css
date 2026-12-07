@@ -61,9 +61,9 @@ header {
   z-index: 10;
 }
 .topbar { display: flex; align-items: center; gap: 8px; }
-.title { margin-right: auto; min-width: 0; }
+.title { flex: 1; margin-right: auto; min-width: 0; }
 header h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; margin: 0; }
-.status { font-size: 12px; color: var(--muted-foreground); margin: 2px 0 0; }
+.status { font-size: 12px; color: var(--muted-foreground); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu { display: contents; } /* 데스크톱: 버튼들이 topbar에 바로 놓인다 */
 .actions { display: flex; gap: 8px; }
 .icon-btn {
@@ -387,7 +387,6 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .login-form .btn { height: 40px; margin-top: 8px; }
 .login-form .count { margin: 4px 0 0; }
 
-.btn-long { display: inline; }
 
 @media (max-width: 600px) {
   header { padding: 8px 12px 0 16px; padding-top: max(8px, env(safe-area-inset-top)); }
@@ -414,7 +413,6 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
   header.menu-open .actions { display: flex; }
   .actions .btn { justify-content: flex-start; height: 44px; border: none; box-shadow: none; }
   .btn { height: 40px; padding: 0 12px; font-size: 14px; }
-  .btn-long { display: none; }
   .legend { padding: 8px 0 10px; }
   .map-scroll { padding: 8px; }
   .map { --fit: 1; }
