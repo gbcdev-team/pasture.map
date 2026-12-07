@@ -8,7 +8,7 @@
 담당자 브라우저: 엑셀/CSV 읽기 → 목원 이름은 maskName()으로 가림, 목자 이름은 좌석ID로 바꿈
                  → pasture_map_replace_roster() 호출 (원문 이름은 서버로 가지 않음)
 Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(허용 이메일·역할) + RLS
-목자 브라우저:   이메일 6자리 코드 로그인 → roster 읽기 → 화면 표시
+목자 브라우저:   이메일 로그인 링크 → roster 읽기 → 화면 표시
 ```
 
 - `pasture_map_roster.member_masked`에는 `*`가 없는 2글자 이상 이름이 들어갈 수 없다(DB 제약). 원문이 실수로 올라오는 것을 서버가 막는다.
@@ -22,12 +22,14 @@ Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(�
 1. **스키마**: SQL Editor에서 [`schema.sql`](schema.sql)을 실행한다.
 2. **연결 정보**: Project Settings → API에서 Project URL과 `anon`(public) key를 `js/config.js`에 넣는다.
    - `service_role` key는 절대 넣지 않는다. 이 키는 RLS를 무시한다.
-3. **로그인 메일을 코드 방식으로 바꾸기**: Authentication → Email Templates → **Magic Link** 템플릿 본문에 `{{ .Token }}`을 넣는다.
-   예) `<p>좌석 배치도 로그인 코드: <b>{{ .Token }}</b></p>`
+3. **로그인 링크가 돌아올 주소**: Authentication → URL Configuration에서 설정한다.
+   - Site URL: `https://gbcdev-team.github.io/pasture.map/`
+   - Redirect URLs: 위 주소와 `http://localhost:8000/`
+   - 로그인은 기본 Magic Link 메일의 링크로 한다. 앱이 `emailRedirectTo`로 현재 페이지 주소를 보내며, 목록에 없는 주소는 Site URL로 대체된다.
 4. **가입 제한**: Authentication → Sign In / Providers에서 Email은 켜 두고 **Allow new users to sign up**은 끈다.
    앱도 `shouldCreateUser: false`로 요청하므로, 등록되지 않은 이메일에는 메일이 가지 않는다.
-5. **메일 발송 한도**: 기본 제공 메일은 시간당 발송 수가 매우 적다. 목자가 여러 명이면 Authentication → SMTP Settings에 교회 메일 계정 같은 자체 SMTP를 연결한다.
-   한 번 로그인하면 세션이 유지되므로 코드 메일은 처음 로그인할 때만 필요하다.
+5. **메일 발송 제한**: 기본 제공 메일은 프로젝트 팀 멤버 이메일로만 가고 시간당 발송 수도 매우 적다. 목자들이 메일을 받으려면 Authentication → SMTP Settings에 자체 SMTP(예: Gmail 앱 비밀번호)를 연결한다.
+   SMTP를 연결해야 메일 템플릿도 수정할 수 있다. 한 번 로그인하면 세션이 유지되므로 메일은 처음 로그인할 때만 필요하다.
 
 ## 사용자 추가 / 제거
 

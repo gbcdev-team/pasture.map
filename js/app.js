@@ -155,6 +155,7 @@ async function refreshRole() {
   }
   authBtn.hidden = false;
   authBtn.textContent = signedIn ? "로그아웃" : "로그인";
+  authBtn.classList.toggle("primary", !signedIn); // 로그인만 강조, 로그아웃은 outline
 }
 
 // 로컬로 불러온 명단은 sessionStorage에만 보관 (새로고침 유지, 탭을 닫으면 삭제, 서버 전송 없음)
@@ -245,21 +246,12 @@ resetBtn.addEventListener("click", () => {
   useDefault();
 });
 
-// 로그인: 이메일로 받은 6자리 코드 입력 (허용 목록에 없는 이메일은 계정을 만들지 않음)
+// 로그인: 이메일로 받은 링크를 누르면 이 페이지로 돌아와 로그인된다 (허용 목록에 없는 이메일은 계정을 만들지 않음)
 const loginDlg = document.getElementById("login");
 const loginForm = document.getElementById("loginForm");
 const emailEl = document.getElementById("loginEmail");
-const codeEl = document.getElementById("loginCode");
 const loginMsg = document.getElementById("loginMsg");
 const loginSubmit = document.getElementById("loginSubmit");
-
-function showCodeStep(show) {
-  codeEl.hidden = codeEl.labels[0].hidden = !show;
-  codeEl.required = show;
-  codeEl.value = "";
-  emailEl.disabled = show;
-  loginSubmit.textContent = show ? "로그인" : "코드 받기";
-}
 
 authBtn.addEventListener("click", async () => {
   if (signedIn) {
@@ -269,7 +261,6 @@ authBtn.addEventListener("click", async () => {
     await useDefault();
     return;
   }
-  showCodeStep(false);
   loginMsg.textContent = "";
   loginDlg.showModal();
 });
@@ -278,26 +269,14 @@ loginForm.addEventListener("submit", async e => {
   e.preventDefault();
   loginSubmit.disabled = true;
   const email = emailEl.value.trim().toLowerCase();
-  if (codeEl.hidden) {
-    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) {
-      loginMsg.textContent = "코드를 보내지 못했습니다. 등록된 이메일인지 확인하세요.";
-    } else {
-      showCodeStep(true);
-      loginMsg.textContent = "메일로 받은 6자리 코드를 입력하세요.";
-      codeEl.focus();
-    }
-  } else {
-    const { error } = await sb.auth.verifyOtp({ email, token: codeEl.value.trim(), type: "email" });
-    if (error) {
-      loginMsg.textContent = "코드가 맞지 않거나 만료되었습니다.";
-    } else {
-      loginDlg.close();
-      clearSession();
-      await refreshRole();
-      await useDefault();
-    }
-  }
+  // 링크가 지금 보고 있는 주소(로컬·실서버)로 돌아오게 한다
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
+  });
+  loginMsg.textContent = error
+    ? "메일을 보내지 못했습니다. 등록된 이메일인지 확인하세요."
+    : "메일을 보냈습니다. 메일의 'Sign in' 링크를 누르면 로그인됩니다.";
   loginSubmit.disabled = false;
 });
 loginDlg.querySelector(".close").addEventListener("click", () => loginDlg.close());
