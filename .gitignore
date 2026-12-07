@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# 실제 명단 (개인정보) — 목데이터(data/members.csv)만 커밋
+*.xlsx
+*.xls
+data/real*
+data/*.private.csv
