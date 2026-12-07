@@ -6,6 +6,7 @@ const statusEl = document.getElementById("status");
 const searchEl = document.getElementById("search");
 // 목원 명단: 좌석ID별 / 목자 이름별
 let rosters = { byId: new Map(), byName: new Map() };
+let selected = null; // 선택한 좌석
 
 // 좌석 버튼 배치 (이미지 대비 퍼센트 좌표)
 for (const seat of SEATS) {
@@ -14,12 +15,14 @@ for (const seat of SEATS) {
   btn.className = "seat";
   btn.dataset.id = seat.id;
   btn.title = seat.name;
-  btn.setAttribute("aria-label", `${seat.name} 목장 명단 보기`);
+  btn.setAttribute("aria-label", `${seat.name} 목장 선택`);
+  btn.setAttribute("aria-pressed", "false");
   btn.style.left = (seat.x / MAP_WIDTH * 100) + "%";
   btn.style.top = (seat.y / MAP_HEIGHT * 100) + "%";
   btn.style.width = (seat.w / MAP_WIDTH * 100) + "%";
   btn.style.height = (seat.h / MAP_HEIGHT * 100) + "%";
-  btn.addEventListener("click", () => openPopup(seat));
+  // 영화 예매처럼: 첫 탭은 선택, 선택된 좌석을 다시 누르면 명단
+  btn.addEventListener("click", () => (selected === seat ? openPopup(seat) : selectSeat(seat)));
   mapEl.appendChild(btn);
 }
 
@@ -45,7 +48,33 @@ function setMembers(rows, source) {
   const matched = SEATS.filter(s => findRoster(s).length).length;
   const total = SEATS.reduce((sum, s) => sum + findRoster(s).length, 0);
   statusEl.textContent = `${source} · 목장 ${SEATS.length}개 중 ${matched}개 연결 · 목원 ${total}명`;
+  renderSelection();
 }
+
+// 좌석 선택 → 하단 바에 요약 표시
+const selZone = document.getElementById("selZone");
+const selName = document.getElementById("selName");
+const selMeta = document.getElementById("selMeta");
+const openRosterBtn = document.getElementById("openRoster");
+function selectSeat(seat) {
+  selected = seat;
+  for (const btn of mapEl.querySelectorAll(".seat")) {
+    const on = btn.dataset.id === seat?.id;
+    btn.classList.toggle("selected", on);
+    btn.setAttribute("aria-pressed", String(on));
+  }
+  renderSelection();
+}
+function renderSelection() {
+  openRosterBtn.disabled = !selected;
+  selZone.hidden = !selected;
+  if (!selected) return;
+  selZone.textContent = ZONE_LABEL[selected.zone];
+  selZone.className = "badge " + selected.zone;
+  selName.textContent = `${selected.name} 목장`;
+  selMeta.textContent = `목원 ${findRoster(selected).length}명 · 좌석 ${selected.id}`;
+}
+openRosterBtn.addEventListener("click", () => selected && openPopup(selected));
 
 // 좌석ID 우선, 없으면 목자 이름으로 매칭 (같은 이름의 좌석이 여러 개면 이름 매칭 안 함)
 function findRoster(seat) {
@@ -103,22 +132,123 @@ function openPopup(seat) {
   popup.showModal();
 }
 
-// 확대/축소 (화면 중심 유지)
+// 확대/축소: (fx, fy) 화면 좌표의 지점이 제자리에 남도록 스크롤 보정 (기본은 화면 중심)
 const scrollEl = document.getElementById("mapScroll");
-const ZOOM_MIN = 1, ZOOM_MAX = 4;
+const ZOOM_MIN = 1, ZOOM_MAX = 5;
 let zoom = 1;
-function setZoom(next) {
+function setZoom(next, fx, fy) {
   next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
-  const cx = (scrollEl.scrollLeft + scrollEl.clientWidth / 2) / scrollEl.scrollWidth;
-  const cy = (scrollEl.scrollTop + scrollEl.clientHeight / 2) / scrollEl.scrollHeight;
+  const view = scrollEl.getBoundingClientRect();
+  fx ??= view.left + view.width / 2;
+  fy ??= view.top + view.height / 2;
+  const before = mapEl.getBoundingClientRect();
+  const rx = (fx - before.left) / before.width;
+  const ry = (fy - before.top) / before.height;
   zoom = next;
   mapEl.style.setProperty("--zoom", zoom);
-  scrollEl.scrollLeft = cx * scrollEl.scrollWidth - scrollEl.clientWidth / 2;
-  scrollEl.scrollTop = cy * scrollEl.scrollHeight - scrollEl.clientHeight / 2;
+  const after = mapEl.getBoundingClientRect();
+  scrollEl.scrollLeft += after.left + rx * after.width - fx;
+  scrollEl.scrollTop += after.top + ry * after.height - fy;
+  updateMinimap();
 }
+
+// 미니맵: 스크롤·확대할 때 잠깐 나타나 현재 보이는 영역을 빨간 박스로 표시
+const minimap = document.getElementById("minimap");
+const mmView = document.getElementById("mmView");
+let mmTimer = 0;
+function updateMinimap() {
+  const map = mapEl.getBoundingClientRect(), view = scrollEl.getBoundingClientRect();
+  const clamp = v => Math.min(1, Math.max(0, v));
+  const l = clamp((view.left - map.left) / map.width), r = clamp((view.right - map.left) / map.width);
+  const t = clamp((view.top - map.top) / map.height), b = clamp((view.bottom - map.top) / map.height);
+  mmView.style.left = l * 100 + "%";
+  mmView.style.top = t * 100 + "%";
+  mmView.style.width = (r - l) * 100 + "%";
+  mmView.style.height = (b - t) * 100 + "%";
+  // 지도 전체가 보이면 숨김
+  if (r - l > .98 && b - t > .98) { minimap.classList.remove("show"); return; }
+  minimap.classList.add("show");
+  clearTimeout(mmTimer);
+  mmTimer = setTimeout(() => { if (!mmDrag) minimap.classList.remove("show"); }, 1500);
+}
+scrollEl.addEventListener("scroll", () => requestAnimationFrame(updateMinimap), { passive: true });
+// 미니맵을 누르거나 끌면 그 지점이 화면 가운데로
+let mmDrag = false;
+function mmMove(e) {
+  const mm = document.getElementById("mmInner").getBoundingClientRect(), map = mapEl.getBoundingClientRect();
+  const rx = (e.clientX - mm.left) / mm.width, ry = (e.clientY - mm.top) / mm.height;
+  scrollEl.scrollLeft += map.left + rx * map.width - (scrollEl.getBoundingClientRect().left + scrollEl.clientWidth / 2);
+  scrollEl.scrollTop += map.top + ry * map.height - (scrollEl.getBoundingClientRect().top + scrollEl.clientHeight / 2);
+}
+minimap.addEventListener("pointerdown", e => {
+  mmDrag = true;
+  minimap.setPointerCapture(e.pointerId);
+  mmMove(e);
+});
+minimap.addEventListener("pointermove", e => { if (mmDrag) mmMove(e); });
+minimap.addEventListener("pointerup", () => { mmDrag = false; updateMinimap(); });
+minimap.addEventListener("pointercancel", () => { mmDrag = false; });
 document.getElementById("zoomIn").addEventListener("click", () => setZoom(zoom * 1.4));
 document.getElementById("zoomOut").addEventListener("click", () => setZoom(zoom / 1.4));
-document.getElementById("zoomFit").addEventListener("click", () => setZoom(1));
+document.getElementById("zoomFit").addEventListener("click", () => focusZone(null));
+
+// 두 손가락 핀치 확대 (한 손가락 이동은 브라우저 기본 스크롤)
+let pinch = null;
+const touchDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+scrollEl.addEventListener("touchstart", e => {
+  if (e.touches.length === 2) pinch = { dist: touchDist(e.touches), zoom };
+}, { passive: true });
+scrollEl.addEventListener("touchmove", e => {
+  if (!pinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  const [a, b] = e.touches;
+  setZoom(pinch.zoom * touchDist(e.touches) / pinch.dist, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+}, { passive: false });
+scrollEl.addEventListener("touchend", e => { if (e.touches.length < 2) pinch = null; });
+// iOS Safari의 페이지 전체 확대 제스처 막기 (지도 확대와 겹침)
+document.addEventListener("gesturestart", e => e.preventDefault());
+
+// 구역 칩: 누르면 그 구역이 화면에 꽉 차게 확대 (null이면 전체 보기)
+const legendEl = document.getElementById("legend");
+function focusZone(zone) {
+  for (const chip of legendEl.children) chip.setAttribute("aria-pressed", String(chip.dataset.zone === (zone ?? "")));
+  if (!zone) { setZoom(1); return; }
+  const seats = SEATS.filter(s => s.zone === zone);
+  const x1 = Math.min(...seats.map(s => s.x)), x2 = Math.max(...seats.map(s => s.x + s.w));
+  const y1 = Math.min(...seats.map(s => s.y)), y2 = Math.max(...seats.map(s => s.y + s.h));
+  const scale = mapEl.offsetWidth / zoom / MAP_WIDTH; // zoom 1일 때 원본 1px의 화면 크기
+  setZoom(Math.min(scrollEl.clientWidth / ((x2 - x1) * scale), scrollEl.clientHeight / ((y2 - y1) * scale)) * 0.9);
+  const rect = mapEl.getBoundingClientRect(), view = scrollEl.getBoundingClientRect();
+  const s = rect.width / MAP_WIDTH;
+  scrollEl.scrollTo({
+    left: scrollEl.scrollLeft + rect.left + (x1 + x2) / 2 * s - (view.left + view.width / 2),
+    top: scrollEl.scrollTop + rect.top + (y1 + y2) / 2 * s - (view.top + view.height / 2),
+    behavior: "smooth",
+  });
+}
+for (const [zone, label] of [["", "전체"], ...Object.entries(ZONE_LABEL)]) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "chip";
+  chip.dataset.zone = zone;
+  chip.setAttribute("aria-pressed", String(!zone));
+  if (zone) {
+    const dot = document.createElement("span");
+    dot.className = "dot " + zone;
+    chip.appendChild(dot);
+  }
+  chip.append(label);
+  chip.addEventListener("click", () => focusZone(zone || null));
+  legendEl.appendChild(chip);
+}
+
+// 모바일 세로 화면: 지도가 화면 높이를 꽉 채우도록 확대한 상태로 시작 (가로는 가운데)
+if (matchMedia("(max-width: 600px)").matches) {
+  const pad = parseFloat(getComputedStyle(scrollEl).paddingTop) * 2;
+  setZoom((scrollEl.clientHeight - pad) / (mapEl.offsetHeight / zoom));
+  scrollEl.scrollLeft = (scrollEl.scrollWidth - scrollEl.clientWidth) / 2;
+  scrollEl.scrollTop = 0;
+}
 
 popup.querySelector(".close").addEventListener("click", () => popup.close());
 popup.addEventListener("click", e => { if (e.target === popup) popup.close(); });
@@ -131,9 +261,11 @@ searchEl.addEventListener("input", () => {
     const btn = mapEl.querySelector(`[data-id="${seat.id}"]`);
     const hit = q && (seat.name.includes(q) || findRoster(seat).some(m => nameMatches(m["목원"], q)));
     btn.classList.toggle("match", !!hit);
-    if (hit && !first) first = btn;
+    if (hit && !first) first = seat;
   }
-  if (first) first.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  if (!first) return;
+  selectSeat(first);
+  mapEl.querySelector(`[data-id="${first.id}"]`).scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
 });
 
 // Supabase 연결 (config.js가 비어 있으면 null → 목데이터·로컬 불러오기만 사용)
@@ -221,6 +353,16 @@ async function uploadToServer(rows, fileName) {
   await useDefault();
   statusEl.textContent += ` · 방금 ${data}명 올림`;
 }
+
+// 모바일: 불러오기·로그인 버튼은 ⋯ 메뉴 안에
+const headerEl = document.querySelector("header");
+const menuBtn = document.getElementById("menuBtn");
+function setMenu(open) {
+  headerEl.classList.toggle("menu-open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+}
+menuBtn.addEventListener("click", () => setMenu(!headerEl.classList.contains("menu-open")));
+document.addEventListener("click", e => { if (!e.target.closest("#menuBtn")) setMenu(false); });
 
 // 엑셀/CSV 불러오기 (admin이면 서버로, 아니면 이 탭에서만)
 const fileInput = document.getElementById("fileInput");

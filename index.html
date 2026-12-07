@@ -6,31 +6,55 @@
   <title>좌석 배치도</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
   <header>
-    <h1>좌석 배치도</h1>
-    <input id="search" class="search" type="search" placeholder="목자·목원 이름 검색">
-    <button id="loadBtn" class="btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
-    <button id="resetBtn" class="btn" type="button" hidden>기본 명단으로</button>
-    <button id="authBtn" class="btn" type="button" hidden>로그인</button>
-    <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" hidden>
-    <div id="status" class="status"></div>
+    <div class="topbar">
+      <div class="title">
+        <h1>좌석 배치도</h1>
+        <p id="status" class="status" aria-live="polite"></p>
+      </div>
+      <input id="search" class="search" type="search" placeholder="목자·목원 이름 검색">
+      <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="메뉴" aria-expanded="false" aria-controls="actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+      <div id="actions" class="actions">
+        <button id="loadBtn" class="btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
+        <button id="resetBtn" class="btn" type="button" hidden>기본 명단으로</button>
+        <button id="authBtn" class="btn" type="button" hidden>로그인</button>
+      </div>
+      <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" hidden>
+    </div>
+    <div id="legend" class="legend" role="group" aria-label="구역으로 이동"></div>
   </header>
 
   <main>
     <div id="mapScroll" class="map-scroll">
       <div id="map" class="map">
-        <img src="assets/seatmap.jpg" alt="좌석 배치도" width="1920" height="1080">
+        <img src="assets/seatmap.jpg" alt="좌석 배치도" width="1920" height="1080" draggable="false">
+      </div>
+    </div>
+    <!-- 미니맵: 확대 중 전체 배치도에서 지금 보이는 영역(빨간 박스) 표시, 누르거나 끌면 이동 -->
+    <div id="minimap" class="minimap" aria-hidden="true">
+      <div id="mmInner" class="mm-inner">
+        <img src="assets/seatmap.jpg" alt="" draggable="false">
+        <div id="mmView" class="mm-view"></div>
       </div>
     </div>
     <div class="zoom">
       <button id="zoomIn" type="button" aria-label="확대"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
       <button id="zoomOut" type="button" aria-label="축소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-      <button id="zoomFit" type="button" aria-label="화면에 맞춤"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
+      <button id="zoomFit" type="button" aria-label="전체 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
     </div>
   </main>
+
+  <!-- 영화 예매식 하단 바: 좌석 선택 → 확인 → 명단 보기 -->
+  <footer class="booking">
+    <div class="booking-info">
+      <div class="booking-title"><span id="selZone" class="badge" hidden></span><strong id="selName">좌석을 선택하세요</strong></div>
+      <p id="selMeta" class="booking-meta">지도에서 목장 이름을 눌러 선택하세요</p>
+    </div>
+    <button id="openRoster" class="btn primary" type="button" disabled>명단 보기</button>
+  </footer>
 
   <dialog id="popup">
     <div class="popup-head">
@@ -57,9 +81,9 @@
     </form>
   </dialog>
 
-  <script src="js/data/seats.js?v=13"></script>
-  <script src="js/data/members.js?v=13"></script>
-  <script src="js/config.js?v=13"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/data/seats.js?v=17"></script>
+  <script src="js/data/members.js?v=17"></script>
+  <script src="js/config.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
 </body>
 </html>

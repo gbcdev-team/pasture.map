@@ -34,7 +34,7 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 
 **디자인:** shadcn/ui 디자인 시스템(zinc 토큰·`--radius`·lucide 아이콘)을 `css/style.css`에 순수 CSS로 옮겨 쓴다. Tailwind·React는 쓰지 않는다. 규칙은 `.claude/agents/ui-designer.md`.
 
-**레이아웃:** 헤더가 `order: 2`로 화면 하단에 붙는 모바일 앱형 구조(`100dvh`, safe-area 패딩). 데스크톱 기본 스타일에 `@media (max-width: 600px)` 오버라이드를 얹는 방식이다.
+**레이아웃 (영화 예매식):** 상단 바(제목·상태·검색·구역 칩, 600px 이하에서는 불러오기·로그인이 ⋯ 메뉴로) → 지도 → 하단 예매 바(`.booking`). 좌석을 처음 누르면 선택(`selectSeat`, `.seat.selected`)만 하고, 하단 바의 "명단 보기"나 같은 좌석을 다시 누르면 `openPopup`. 구역 칩은 `focusZone`으로 그 구역에 맞춰 확대하고, 두 손가락 핀치는 `setZoom(next, fx, fy)`로 손가락 사이 지점을 기준으로 확대한다. `100dvh`·safe-area 패딩, 데스크톱 기본 + `@media (max-width: 600px)` 오버라이드 구조.
 
 ## 캐시 버스팅
 

@@ -24,30 +24,11 @@
   --orange: #f6c3a7;
   --pink: #e39fdc;
   --blue: #8ccff0;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: hsl(240 10% 3.9%);
-    --foreground: hsl(0 0% 98%);
-    --card: hsl(240 10% 3.9%);
-    --popover: hsl(240 10% 3.9%);
-    --primary: hsl(0 0% 98%);
-    --primary-foreground: hsl(240 5.9% 10%);
-    --secondary: hsl(240 3.7% 15.9%);
-    --secondary-foreground: hsl(0 0% 98%);
-    --muted: hsl(240 3.7% 15.9%);
-    --muted-foreground: hsl(240 5% 64.9%);
-    --accent: hsl(240 3.7% 15.9%);
-    --accent-foreground: hsl(0 0% 98%);
-    --destructive: hsl(0 72% 51%);
-    --border: hsl(240 3.7% 15.9%);
-    --input: hsl(240 3.7% 15.9%);
-    --ring: hsl(240 4.9% 83.9%);
-    color-scheme: dark;
-  }
+  color-scheme: light; /* 다크 모드 없이 항상 흰 테마 */
 }
 
 * { box-sizing: border-box; border-color: var(--border); }
+[hidden] { display: none !important; } /* .btn·.badge의 display가 hidden 속성을 덮지 않게 */
 html, body { height: 100%; }
 body {
   margin: 0;
@@ -65,21 +46,83 @@ body {
 }
 svg { display: block; flex-shrink: 0; }
 
-/* 하단 툴바 */
+/* 상단 바: 제목·상태 / 검색 / 메뉴 + 구역 칩 */
 header {
+  position: relative;
+  padding: 12px 16px 0;
+  padding-top: max(12px, env(safe-area-inset-top));
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+.topbar { display: flex; align-items: center; gap: 8px; }
+.title { margin-right: auto; min-width: 0; }
+header h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; margin: 0; }
+.status { font-size: 12px; color: var(--muted-foreground); margin: 2px 0 0; }
+.actions { display: flex; gap: 8px; }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.menu-btn { display: none; } /* 600px 이하에서만 표시 */
+
+/* 구역 칩 (Toggle Group): 누르면 해당 구역으로 확대 */
+.legend {
   display: flex;
-  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.legend::-webkit-scrollbar { display: none; }
+.chip {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  order: 2; /* 화면 하단에 배치 */
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.dot { width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); }
+.dot.green  { background: var(--green); }
+.dot.orange { background: var(--orange); }
+.dot.pink   { background: var(--pink); }
+.dot.blue   { background: var(--blue); }
+
+/* 하단 예매 바: 선택한 좌석 요약 + 명단 보기 */
+.booking {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 12px 16px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
   background: var(--background);
   border-top: 1px solid var(--border);
   z-index: 10;
 }
-header h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.025em; margin: 0 auto 0 0; }
-.status { font-size: 12px; color: var(--muted-foreground); width: 100%; }
+.booking-info { flex: 1; min-width: 0; }
+.booking-title { display: flex; align-items: center; gap: 8px; }
+.booking-title strong { font-size: 16px; font-weight: 600; letter-spacing: -0.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.booking-meta { margin: 2px 0 0; font-size: 12px; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.booking .btn { height: 44px; padding: 0 20px; font-size: 15px; }
 
 /* Input */
 .search, .field {
@@ -124,7 +167,7 @@ header h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.025em; margin:
 }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 .btn:disabled { opacity: .5; pointer-events: none; }
-.btn:focus-visible, .zoom button:focus-visible, .close:focus-visible {
+.btn:focus-visible, .zoom button:focus-visible, .close:focus-visible, .icon-btn:focus-visible, .chip:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
 }
@@ -138,22 +181,24 @@ main { flex: 1; min-height: 0; position: relative; }
   padding: 16px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  touch-action: pan-x pan-y; /* 핀치는 app.js가 지도 확대로 처리 */
 }
 /* Card */
 .map {
   --zoom: 1;
+  --fit: .9;
   position: relative;
   /* 기본 크기: 화면 가로·세로 안에 전부 들어오는 크기의 90% */
-  width: calc(min(100cqw, 100cqh * 1920 / 1080, 1600px) * 0.9 * var(--zoom));
+  width: calc(min(100cqw, 100cqh * 1920 / 1080, 1600px) * var(--fit) * var(--zoom));
   flex-shrink: 0;
   margin: auto;
-  background: #fff; /* 배치도 이미지는 다크 모드에서도 흰 바탕 유지 */
+  background: #fff;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 4px);
   box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
-.map img { display: block; width: 100%; height: auto; user-select: none; }
+.map img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 .seat {
   position: absolute;
@@ -175,7 +220,43 @@ main { flex: 1; min-height: 0; position: relative; }
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--destructive) 25%, transparent);
   animation: pulse 1s ease-in-out infinite alternate;
 }
+/* 선택한 좌석: 영화 예매의 '선택됨' 좌석처럼 진하게 */
+.seat.selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  box-shadow: 0 0 0 3px var(--background), 0 0 0 5px var(--primary);
+  z-index: 1;
+}
 @keyframes pulse { to { box-shadow: 0 0 0 8px color-mix(in srgb, var(--destructive) 10%, transparent); } }
+
+/* 미니맵: 영화 예매 앱처럼 확대 중에만 왼쪽 위에 잠깐 표시 */
+.minimap {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 160px;
+  padding: 4px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 5;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s, visibility .2s;
+  touch-action: none;
+  cursor: pointer;
+}
+.minimap.show { opacity: 1; visibility: visible; }
+.mm-inner { position: relative; }
+.minimap img { display: block; width: 100%; height: auto; border-radius: calc(var(--radius) - 4px); user-select: none; -webkit-user-select: none; pointer-events: none; }
+.mm-view {
+  position: absolute;
+  border: 2px solid var(--destructive);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--destructive) 8%, transparent);
+  pointer-events: none;
+}
 
 /* 확대/축소: 세로 버튼 그룹 */
 .zoom {
@@ -205,6 +286,7 @@ main { flex: 1; min-height: 0; position: relative; }
 .zoom button + button { border-top: 1px solid var(--border); }
 
 @media (hover: hover) {
+  .chip:not([aria-pressed="true"]):hover, .icon-btn:hover { background: var(--accent); }
   .btn:hover, .zoom button:hover { background: var(--accent); color: var(--accent-foreground); }
   .btn.primary:hover { background: color-mix(in srgb, var(--primary) 90%, transparent); color: var(--primary-foreground); }
   .close:hover { opacity: 1; background: var(--accent); }
@@ -302,13 +384,36 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .btn-long { display: inline; }
 
 @media (max-width: 600px) {
-  header { padding: 10px 16px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  main { padding-top: env(safe-area-inset-top); }
-  .btn { height: 40px; padding: 0 12px; font-size: 13px; }
+  header { padding: 8px 12px 0 16px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .topbar { flex-wrap: wrap; column-gap: 4px; }
+  .menu-btn { display: grid; }
+  .search { order: 3; width: 100%; height: 40px; font-size: 16px; margin-right: 4px; } /* 16px 미만이면 iOS가 확대함 */
+  /* ⋯ 메뉴: 오른쪽 위 드롭다운 */
+  .actions {
+    position: absolute;
+    top: calc(100% - 4px);
+    right: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 200px;
+    padding: 4px;
+    background: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+  }
+  header.menu-open .actions { display: flex; }
+  .actions .btn { justify-content: flex-start; height: 44px; border: none; box-shadow: none; }
+  .btn { height: 40px; padding: 0 12px; font-size: 14px; }
   .btn-long { display: none; }
-  .search { order: 3; width: 100%; height: 40px; font-size: 16px; } /* 16px 미만이면 iOS가 확대함 */
-  .status { order: 4; }
+  .legend { padding: 8px 0 10px; }
   .map-scroll { padding: 8px; }
+  .map { --fit: 1; }
+  .zoom { right: 12px; bottom: 12px; }
+  .minimap { top: 8px; left: 8px; width: 120px; }
+  .zoom button { width: 40px; height: 40px; }
+  .booking .btn { height: 48px; padding: 0 22px; font-size: 16px; }
 
   /* Dialog → Sheet (하단) */
   dialog {
