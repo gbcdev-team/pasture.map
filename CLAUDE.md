@@ -53,4 +53,5 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 - `agents/`: `orchestrator`(메인 스레드용, `claude --agent orchestrator`)가 `seat-mapper`·`roster-data-keeper`·`ui-designer`(구현, UI는 shadcn/ui 디자인 철학)와 `ui-reviewer`·`privacy-guard`(읽기 전용 리뷰)에 위임한다.
 - `rules/`: 파일 경로별 코딩 규칙. `privacy.md`는 항상 적용된다. 저장소에는 가상 이름 목데이터만 두며, 실제 명단 파일 패턴은 `.gitignore`로 막혀 있다.
 - `skills/`: `validate-data`, `sync-members`, `bump-version`, `preview`.
+- `memory/`: 코드로 알 수 없는 결정·Supabase 설정 상태·겪은 문제·남은 일. 작업 시작 전에 `memory/MEMORY.md`부터 읽는다.
 - `hooks/readme-length.sh`: Write·Edit 후 `*.md`가 200줄을 넘으면 같은 폴더의 `docs/`로 분할 지시를 Claude에게 되돌려 준다 (`settings.json`의 PostToolUse).

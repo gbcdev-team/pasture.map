@@ -6,7 +6,7 @@
   <title>좌석 배치도</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
   <header>
@@ -16,11 +16,13 @@
         <p id="status" class="status" aria-live="polite"></p>
       </div>
       <input id="search" class="search" type="search" placeholder="목자·목원 이름 검색">
-      <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="메뉴" aria-expanded="false" aria-controls="actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
-      <div id="actions" class="actions">
-        <button id="loadBtn" class="btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
-        <button id="resetBtn" class="btn" type="button" hidden>기본 명단으로</button>
-        <button id="authBtn" class="btn" type="button" hidden>로그인</button>
+      <div class="menu">
+        <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="메뉴" aria-expanded="false" aria-controls="actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+        <div id="actions" class="actions">
+          <button id="loadBtn" class="btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
+          <button id="resetBtn" class="btn" type="button" hidden>기본 명단으로</button>
+          <button id="authBtn" class="btn" type="button" hidden>로그인</button>
+        </div>
       </div>
       <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" hidden>
     </div>
@@ -81,9 +83,9 @@
     </form>
   </dialog>
 
-  <script src="js/data/seats.js?v=18"></script>
-  <script src="js/data/members.js?v=18"></script>
-  <script src="js/config.js?v=18"></script>
-  <script src="js/app.js?v=18"></script>
+  <script src="js/data/seats.js?v=20"></script>
+  <script src="js/data/members.js?v=20"></script>
+  <script src="js/config.js?v=20"></script>
+  <script src="js/app.js?v=20"></script>
 </body>
 </html>
