@@ -242,12 +242,12 @@ for (const [zone, label] of [["", "전체"], ...Object.entries(ZONE_LABEL)]) {
   legendEl.appendChild(chip);
 }
 
-// 모바일 세로 화면: 지도가 화면 높이를 꽉 채우도록 확대한 상태로 시작 (가로는 가운데)
+// 모바일: 이름이 읽히는 2배로 확대한 상태로 시작 (화면 높이를 넘지 않게, 가로는 가운데)
+const MOBILE_START_ZOOM = 2;
 if (matchMedia("(max-width: 600px)").matches) {
   const pad = parseFloat(getComputedStyle(scrollEl).paddingTop) * 2;
-  setZoom((scrollEl.clientHeight - pad) / (mapEl.offsetHeight / zoom));
+  setZoom(Math.min(MOBILE_START_ZOOM, (scrollEl.clientHeight - pad) / (mapEl.offsetHeight / zoom)));
   scrollEl.scrollLeft = (scrollEl.scrollWidth - scrollEl.clientWidth) / 2;
-  scrollEl.scrollTop = 0;
 }
 
 popup.querySelector(".close").addEventListener("click", () => popup.close());
