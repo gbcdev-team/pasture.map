@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 프로젝트 개요
+
+교회 목장(소그룹) 좌석 배치도 웹페이지. 배치도 이미지(`assets/seatmap.jpg`) 위에 투명 좌석 버튼을 얹고, 클릭하면 해당 목장의 목원 명단을 팝업으로 보여준다. 빌드 도구·패키지 매니저·테스트 프레임워크가 없는 정적 바닐라 JS 사이트다.
+
+## 명령어
+
+```bash
+python3 -m http.server 8000                          # 로컬 실행 → http://localhost:8000
+node .claude/skills/validate-data/scripts/validate.mjs   # 좌석·명단 정합성 검사 (오류 시 exit 1) — 테스트 대용
+node .claude/skills/sync-members/scripts/sync.mjs        # members.csv → members.js 재생성 (--check: 차이만 확인)
+node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N 일괄 증가
+```
+
+## 아키텍처
+
+**스크립트 로드 순서가 곧 의존성이다.** 모듈 시스템 없이 `index.html`의 `<script>` 순서로 전역 상수를 공유한다:
+`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/app.js`
+
+**좌표계:** `seats.js`의 `x/y/w/h`는 1920×1080 원본 이미지 기준 픽셀. `app.js`가 이를 퍼센트로 변환해 버튼을 배치하므로 지도 크기가 바뀌어도 좌석이 따라간다. 확대/축소는 CSS 변수 `--zoom` 하나로 `.map` 너비를 바꾸는 방식(`css/style.css`)이며, `setZoom()`이 스크롤 위치를 보정해 화면 중심을 유지한다.
+
+**명단 데이터 흐름:**
+- 원본은 `data/members.csv` (열: `좌석ID,목자,목원,비고`, UTF-8 BOM). `js/data/members.js`는 같은 내용을 템플릿 문자열로 복제한 것으로, 페이지가 `file://`이나 fetch 없이도 목데이터를 띄우기 위함이다. CSV를 고치면 반드시 sync 스크립트로 맞춘다.
+- 페이지 로드 시 목데이터를, '명단 불러오기' 시 사용자의 엑셀/CSV를 동일한 경로(`XLSX.read` → `sheet_to_json` → `setMembers`)로 처리한다. 실제 명단은 브라우저 안에서만 읽히고, 새로고침 유지를 위해 sessionStorage에만 보관된다(탭을 닫거나 '목데이터로'를 누르면 삭제). 서버 전송·영구 저장은 없다.
+- **공유 명단(Supabase):** 허용된 계정으로 로그인하면 서버의 `pasture_map_roster`를 기본 명단으로 쓴다. admin이 불러오기를 하면 목자 이름은 좌석ID로 바꿔 빼고, `maskName()`으로 가린 목원 이름만 `pasture_map_replace_roster()`로 서버 명단을 교체한다. 서버에는 원문 이름이 없으므로 검색은 검색어를 같은 방식으로 가려 비교한다(`nameMatches`). 설정·권한 관리는 [supabase/README.md](supabase/README.md)를 본다.
+- 시작할 때 명단 우선순위: 이 탭의 sessionStorage → 서버 명단(허용 계정) → 목데이터.
+- 좌석 ↔ 명단 매칭(`findRoster`): `좌석ID` 우선, 없으면 `목자` 이름으로. 같은 목자 이름의 좌석이 여러 개면 이름 매칭을 하지 않으므로 그런 좌석은 CSV에 좌석ID가 필수다.
+- 화면에 표시되는 목원 이름은 항상 `maskName()`으로 가린다.
+
+**구역(zone):** `green|orange|pink|blue`, 좌석 ID 접두사 `G/O/P/B`와 대응. 구역 색은 CSS `:root` 토큰, 라벨은 `app.js`의 `ZONE_LABEL`에 있어 함께 수정해야 한다.
+
+**레이아웃:** 헤더가 `order: 2`로 화면 하단에 붙는 모바일 앱형 구조(`100dvh`, safe-area 패딩). 데스크톱 기본 스타일에 `@media (max-width: 600px)` 오버라이드를 얹는 방식이다.
+
+## 캐시 버스팅
+
+로컬 CSS/JS는 `?v=N`으로 참조하며 모든 참조가 같은 N을 쓴다. css/js/data 파일을 바꿨다면 배포 전에 N을 올린다.
+
+## 문서 규칙
+
+- 마크다운(`*.md`) 파일은 한 파일당 200줄을 넘기지 않는다 (README, `.claude/rules`, agents, skills 포함).
+- 넘어갈 것 같으면 **그 파일이 있는 폴더 안에** `docs/`를 만들어 주제별로 나눈다. 루트 `docs/`에 모으지 않는다.
+  - 예: `.claude/rules/vanilla-js.md` → `.claude/rules/docs/<주제>.md`
+- 원래 파일에는 한 줄 요약과 상대경로 링크(`docs/<주제>.md`)를 남긴다. 나눈 파일도 200줄 이하로 유지한다.
+- 원래 파일에 frontmatter(`paths` 등)가 있으면 나눈 파일에도 복사한다.
+
+## Claude Code 구성 (`.claude/`)
+
+- `agents/`: `orchestrator`(메인 스레드용, `claude --agent orchestrator`)가 `seat-mapper`·`roster-data-keeper`(구현)와 `ui-reviewer`·`privacy-guard`(읽기 전용 리뷰)에 위임한다.
+- `rules/`: 파일 경로별 코딩 규칙. `privacy.md`는 항상 적용된다. 저장소에는 가상 이름 목데이터만 두며, 실제 명단 파일 패턴은 `.gitignore`로 막혀 있다.
+- `skills/`: `validate-data`, `sync-members`, `bump-version`, `preview`.
+- `hooks/readme-length.sh`: Write·Edit 후 `*.md`가 200줄을 넘으면 같은 폴더의 `docs/`로 분할 지시를 Claude에게 되돌려 준다 (`settings.json`의 PostToolUse).

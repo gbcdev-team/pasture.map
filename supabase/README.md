@@ -1,0 +1,56 @@
+# Supabase 명단 공유 설정
+
+담당자(admin)가 명단을 한 번 올리면, 허용된 목자들이 각자 휴대폰에서 로그인만 하고 최신 명단을 본다.
+
+## 구조
+
+```
+담당자 브라우저: 엑셀/CSV 읽기 → 목원 이름은 maskName()으로 가림, 목자 이름은 좌석ID로 바꿈
+                 → pasture_map_replace_roster() 호출 (원문 이름은 서버로 가지 않음)
+Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(허용 이메일·역할) + RLS
+목자 브라우저:   이메일 6자리 코드 로그인 → roster 읽기 → 화면 표시
+```
+
+- `pasture_map_roster.member_masked`에는 `*`가 없는 2글자 이상 이름이 들어갈 수 없다(DB 제약). 원문이 실수로 올라오는 것을 서버가 막는다.
+- 읽기: `pasture_map_access`에 이메일이 있는 로그인 사용자만 가능하다.
+- 교체: `role = 'admin'`인 사용자만 `pasture_map_replace_roster()`로 할 수 있다. 삭제와 삽입은 한 트랜잭션에서 처리한다.
+- 좌석ID가 없고 목자 이름으로도 좌석을 하나로 특정할 수 없는 행은 올리지 않는다(확인 창에 제외 인원 표시).
+- `config.js`가 비어 있으면 목데이터와 이 탭에서만 쓰는 로컬 불러오기로 동작한다(Supabase 없이).
+
+## 처음 설정 (한 번)
+
+1. **스키마**: SQL Editor에서 [`schema.sql`](schema.sql)을 실행한다.
+2. **연결 정보**: Project Settings → API에서 Project URL과 `anon`(public) key를 `js/config.js`에 넣는다.
+   - `service_role` key는 절대 넣지 않는다. 이 키는 RLS를 무시한다.
+3. **로그인 메일을 코드 방식으로 바꾸기**: Authentication → Email Templates → **Magic Link** 템플릿 본문에 `{{ .Token }}`을 넣는다.
+   예) `<p>좌석 배치도 로그인 코드: <b>{{ .Token }}</b></p>`
+4. **가입 제한**: Authentication → Sign In / Providers에서 Email은 켜 두고 **Allow new users to sign up**은 끈다.
+   앱도 `shouldCreateUser: false`로 요청하므로, 등록되지 않은 이메일에는 메일이 가지 않는다.
+5. **메일 발송 한도**: 기본 제공 메일은 시간당 발송 수가 매우 적다. 목자가 여러 명이면 Authentication → SMTP Settings에 교회 메일 계정 같은 자체 SMTP를 연결한다.
+   한 번 로그인하면 세션이 유지되므로 코드 메일은 처음 로그인할 때만 필요하다.
+
+## 사용자 추가 / 제거
+
+사용자를 추가할 때는 두 곳에 모두 등록해야 한다.
+
+1. Authentication → Users → **Add user** → *Create new user*에서 이메일을 입력한다(비밀번호 없이, Auto Confirm 체크).
+2. SQL Editor:
+   ```sql
+   insert into public.pasture_map_access (email, role) values ('mokja@example.com', 'viewer');
+   -- 담당자: role 'admin'
+   ```
+
+제거할 때는 `delete from public.pasture_map_access where email = '...';`를 실행한다. 이것만으로 다음 요청부터 명단이 보이지 않는다. Users에서도 삭제하면 이후 로그인 자체가 막힌다.
+
+## 명단 갱신 (담당자)
+
+1. 사이트에서 admin 이메일로 로그인한다.
+2. **명단 불러오기**로 엑셀/CSV를 선택하고 확인 창에서 진행한다.
+3. 상태 줄에 `서버 명단 · … · 방금 N명 올림`이 나오면 끝이다. 목자들은 새로고침하면 바로 새 명단을 본다.
+
+## 주의
+
+- 목장 소속은 종교 정보(개인정보보호법상 민감정보)를 드러낸다. 구성원 동의와 접근자 관리는 교회 쪽 책임 아래 진행한다.
+- 프로젝트 지역은 서울(`ap-northeast-2`)을 권장한다.
+- 무료 플랜은 7일 동안 요청이 없으면 일시 정지된다. 대시보드에서 다시 켤 수 있다.
+- 비고 열은 원문 그대로 저장된다. 민감한 비고 유형을 새로 추가할 때는 저장할지 함께 검토한다.
