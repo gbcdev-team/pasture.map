@@ -25,8 +25,8 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 **명단 데이터 흐름:**
 - 원본은 `data/members.csv` (열: `좌석ID,목자,목원,비고`, UTF-8 BOM). `js/data/members.js`는 같은 내용을 템플릿 문자열로 복제한 것으로, 페이지가 `file://`이나 fetch 없이도 목데이터를 띄우기 위함이다. CSV를 고치면 반드시 sync 스크립트로 맞춘다.
 - 페이지 로드 시 목데이터를, '명단 불러오기' 시 사용자의 엑셀/CSV를 동일한 경로(`XLSX.read` → `sheet_to_json` → `setMembers`)로 처리한다. 실제 명단은 브라우저 안에서만 읽히고, 새로고침 유지를 위해 sessionStorage에만 보관된다(탭을 닫거나 '목데이터로'를 누르면 삭제). 서버 전송·영구 저장은 없다.
-- **공유 명단(Supabase):** 허용된 계정으로 로그인하면 서버의 `pasture_map_roster`를 기본 명단으로 쓴다. admin이 불러오기를 하면 목자 이름은 좌석ID로 바꿔 빼고, `maskName()`으로 가린 목원 이름만 `pasture_map_replace_roster()`로 서버 명단을 교체한다. 서버에는 원문 이름이 없으므로 검색은 검색어를 같은 방식으로 가려 비교한다(`nameMatches`). 설정·권한 관리는 [supabase/README.md](supabase/README.md)를 본다.
-- 시작할 때 명단 우선순위: 이 탭의 sessionStorage → 서버 명단(허용 계정) → 목데이터.
+- **공유 명단(Supabase):** 서버의 `pasture_map_roster`는 공개 읽기이므로 로그인 없이도 기본 명단으로 쓴다. 로그인은 admin이 명단을 교체할 때만 필요하다. admin이 불러오기를 하면 목자 이름은 좌석ID로 바꿔 빼고, `maskName()`으로 가린 목원 이름만 `pasture_map_replace_roster()`로 서버 명단을 교체한다. 서버에는 원문 이름이 없으므로 검색은 검색어를 같은 방식으로 가려 비교한다(`nameMatches`). 설정·권한 관리는 [supabase/README.md](supabase/README.md)를 본다.
+- 시작할 때 명단 우선순위: 이 탭의 sessionStorage → 서버 명단(공개, 비어 있거나 오류면 건너뜀) → 목데이터.
 - 좌석 ↔ 명단 매칭(`findRoster`): `좌석ID` 우선, 없으면 `목자` 이름으로. 같은 목자 이름의 좌석이 여러 개면 이름 매칭을 하지 않으므로 그런 좌석은 CSV에 좌석ID가 필수다.
 - 화면에 표시되는 목원 이름은 항상 `maskName()`으로 가린다.
 

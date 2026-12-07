@@ -21,9 +21,10 @@ create table if not exists public.pasture_map_roster (
 alter table public.pasture_map_access enable row level security;
 alter table public.pasture_map_roster enable row level security;
 
--- RLS에 더해 테이블 권한도 최소화: anon은 접근 불가, 로그인 사용자는 읽기만 (쓰기는 아래 함수로만)
+-- RLS에 더해 테이블 권한도 최소화: 명단은 누구나 읽기만(공개), 허용 목록은 로그인 사용자만 (쓰기는 아래 함수로만)
 revoke all on public.pasture_map_access, public.pasture_map_roster from anon, authenticated;
-grant select on public.pasture_map_access, public.pasture_map_roster to authenticated;
+grant select on public.pasture_map_roster to anon, authenticated;
+grant select on public.pasture_map_access to authenticated;
 
 -- 로그인한 사용자의 역할 (허용 목록에 없으면 null)
 create or replace function public.pasture_map_role()
@@ -33,9 +34,11 @@ as $$
   select role from public.pasture_map_access where email = lower(auth.jwt() ->> 'email')
 $$;
 
+-- 명단 읽기는 공개 (마스킹된 이름·좌석ID·비고만 저장되어 있음)
 drop policy if exists "allowed users read roster" on public.pasture_map_roster;
-create policy "allowed users read roster" on public.pasture_map_roster
-  for select to authenticated using (public.pasture_map_role() is not null);
+drop policy if exists "public read roster" on public.pasture_map_roster;
+create policy "public read roster" on public.pasture_map_roster
+  for select to anon, authenticated using (true);
 
 drop policy if exists "read own access" on public.pasture_map_access;
 create policy "read own access" on public.pasture_map_access

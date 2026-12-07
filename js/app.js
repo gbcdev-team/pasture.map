@@ -182,16 +182,17 @@ function useMock(source) {
 // 기본 명단: 허용된 계정이면 서버 명단, 아니면 목데이터
 async function useDefault() {
   resetBtn.hidden = true;
-  if (sb && role) {
+  // 서버 명단은 로그인 없이도 공개로 읽는다 (쓰기는 admin만)
+  if (sb) {
     const { data, error } = await sb.from("pasture_map_roster").select("seat_id, member_masked, note");
-    if (!error) {
+    if (!error && data.length) {
       setMembers(data.map(r => ({ "좌석ID": r.seat_id ?? "", "목원": r.member_masked, "비고": r.note })), "서버 명단");
       return;
     }
-    useMock("서버 명단을 불러오지 못해 목데이터를 표시합니다");
+    useMock(error ? "서버 명단을 불러오지 못해 목데이터를 표시합니다" : "서버 명단이 비어 있어 목데이터를 표시합니다");
     return;
   }
-  useMock(signedIn ? "접근 권한이 없는 계정입니다 · 목데이터 사용 중" : "목데이터 사용 중");
+  useMock("목데이터 사용 중");
 }
 
 // 담당자(admin) 업로드: 목원 이름은 가리고, 목자 이름은 보내지 않고 좌석ID로 바꿔 서버 명단 전체 교체

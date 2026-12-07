@@ -8,18 +8,19 @@
 담당자 브라우저: 엑셀/CSV 읽기 → 목원 이름은 maskName()으로 가림, 목자 이름은 좌석ID로 바꿈
                  → pasture_map_replace_roster() 호출 (원문 이름은 서버로 가지 않음)
 Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(허용 이메일·역할) + RLS
-목자 브라우저:   이메일 로그인 링크 → roster 읽기 → 화면 표시
+누구나:          사이트 접속 → roster 읽기(로그인 불필요) → 화면 표시
 ```
 
 - `pasture_map_roster.member_masked`에는 `*`가 없는 2글자 이상 이름이 들어갈 수 없다(DB 제약). 원문이 실수로 올라오는 것을 서버가 막는다.
-- 읽기: `pasture_map_access`에 이메일이 있는 로그인 사용자만 가능하다.
+- 읽기: **공개**. 로그인하지 않아도 마스킹된 이름·좌석ID·비고를 볼 수 있다(공개 키로 API 직접 조회도 가능).
+- 로그인은 담당자(admin)가 명단을 교체할 때만 필요하다.
 - 교체: `role = 'admin'`인 사용자만 `pasture_map_replace_roster()`로 할 수 있다. 삭제와 삽입은 한 트랜잭션에서 처리한다.
 - 좌석ID가 없고 목자 이름으로도 좌석을 하나로 특정할 수 없는 행은 올리지 않는다(확인 창에 제외 인원 표시).
 - `config.js`가 비어 있으면 목데이터와 이 탭에서만 쓰는 로컬 불러오기로 동작한다(Supabase 없이).
 
 ## 처음 설정 (한 번)
 
-1. **스키마**: SQL Editor에서 [`schema.sql`](schema.sql)을 실행한다.
+1. **스키마**: SQL Editor에서 [`schema.sql`](schema.sql)을 실행한다. 예전 스키마를 이미 실행했다면 [`migrations/`](migrations/)의 파일을 날짜 순으로 실행한다.
 2. **연결 정보**: Project Settings → API에서 Project URL과 `anon`(public) key를 `js/config.js`에 넣는다.
    - `service_role` key는 절대 넣지 않는다. 이 키는 RLS를 무시한다.
 3. **로그인 링크가 돌아올 주소**: Authentication → URL Configuration에서 설정한다.
@@ -52,6 +53,7 @@ Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(�
 
 ## 주의
 
+- 명단이 공개이므로 이름은 반드시 마스킹되어 올라가야 한다(DB 제약이 막는다). 비고(장기결석·새가족 등)도 공개되니 올릴 내용을 담당자가 판단한다.
 - 목장 소속은 종교 정보(개인정보보호법상 민감정보)를 드러낸다. 구성원 동의와 접근자 관리는 교회 쪽 책임 아래 진행한다.
 - 프로젝트 지역은 서울(`ap-northeast-2`)을 권장한다.
 - 무료 플랜은 7일 동안 요청이 없으면 일시 정지된다. 대시보드에서 다시 켤 수 있다.
