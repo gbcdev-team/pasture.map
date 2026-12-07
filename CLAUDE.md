@@ -30,7 +30,9 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 - 좌석 ↔ 명단 매칭(`findRoster`): `좌석ID` 우선, 없으면 `목자` 이름으로. 같은 목자 이름의 좌석이 여러 개면 이름 매칭을 하지 않으므로 그런 좌석은 CSV에 좌석ID가 필수다.
 - 화면에 표시되는 목원 이름은 항상 `maskName()`으로 가린다.
 
-**구역(zone):** `green|orange|pink|blue`, 좌석 ID 접두사 `G/O/P/B`와 대응. 구역 색은 CSS `:root` 토큰, 라벨은 `app.js`의 `ZONE_LABEL`에 있어 함께 수정해야 한다.
+**구역(zone):** `green|orange|pink|blue`, 좌석 ID 접두사 `G/O/P/B`와 대응. 구역 색은 CSS `:root` 토큰(`--green` 등, shadcn 토큰과 별도), 라벨은 `app.js`의 `ZONE_LABEL`에 있어 함께 수정해야 한다.
+
+**디자인:** shadcn/ui 디자인 시스템(zinc 토큰·`--radius`·lucide 아이콘)을 `css/style.css`에 순수 CSS로 옮겨 쓴다. Tailwind·React는 쓰지 않는다. 규칙은 `.claude/agents/ui-designer.md`.
 
 **레이아웃:** 헤더가 `order: 2`로 화면 하단에 붙는 모바일 앱형 구조(`100dvh`, safe-area 패딩). 데스크톱 기본 스타일에 `@media (max-width: 600px)` 오버라이드를 얹는 방식이다.
 
@@ -48,7 +50,7 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 
 ## Claude Code 구성 (`.claude/`)
 
-- `agents/`: `orchestrator`(메인 스레드용, `claude --agent orchestrator`)가 `seat-mapper`·`roster-data-keeper`(구현)와 `ui-reviewer`·`privacy-guard`(읽기 전용 리뷰)에 위임한다.
+- `agents/`: `orchestrator`(메인 스레드용, `claude --agent orchestrator`)가 `seat-mapper`·`roster-data-keeper`·`ui-designer`(구현, UI는 shadcn/ui 디자인 철학)와 `ui-reviewer`·`privacy-guard`(읽기 전용 리뷰)에 위임한다.
 - `rules/`: 파일 경로별 코딩 규칙. `privacy.md`는 항상 적용된다. 저장소에는 가상 이름 목데이터만 두며, 실제 명단 파일 패턴은 `.gitignore`로 막혀 있다.
 - `skills/`: `validate-data`, `sync-members`, `bump-version`, `preview`.
 - `hooks/readme-length.sh`: Write·Edit 후 `*.md`가 200줄을 넘으면 같은 폴더의 `docs/`로 분할 지시를 Claude에게 되돌려 준다 (`settings.json`의 PostToolUse).

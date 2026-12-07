@@ -6,7 +6,8 @@ paths:
 # CSS 규칙
 
 - 외부 CSS 프레임워크(Tailwind, Bootstrap 등)·전처리기(Sass 등)를 쓰지 않는다. `css/style.css` 한 파일을 유지한다.
-- 색상은 `:root` 토큰만 사용한다: `--bg`, `--panel`, `--text`, `--muted`, `--border`, `--accent`. 새 색이 필요하면 하드코딩 대신 토큰을 추가한다.
+- **디자인 철학은 shadcn/ui**를 따른다 (zinc 중립색, 얇은 경계, 낮은 그림자, `--radius` 체계, lucide 인라인 SVG 아이콘). 상세 규칙·컴포넌트 매핑은 `ui-designer` 에이전트(`.claude/agents/ui-designer.md`)에 있다.
+- 색상은 `:root`의 shadcn 토큰만 사용한다: `--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`(각 `-foreground` 포함), `--destructive`, `--border`, `--input`, `--ring`, `--radius`. 새 색이 필요하면 하드코딩 대신 토큰을 추가하고, 다크 모드 블록에도 값을 넣는다.
 - 구역 색은 `--green`, `--orange`, `--pink`, `--blue`이며 `seats.js`의 `zone` 값과 1:1 대응한다. 클래스도 `.badge.green` 처럼 zone 이름을 그대로 쓴다. 구역을 추가하면 토큰·배지·`ZONE_LABEL`(app.js)을 함께 바꾼다.
 - 반응형: 기본 스타일 + `@media (max-width: 600px)` 모바일 오버라이드 구조를 따른다. hover 효과는 `@media (hover: hover)` 안에만 둔다 (터치 기기 고착 방지).
 - 높이는 `100dvh`/`dvh` 단위를 쓴다 (모바일 주소창 대응). `100vh` 금지.

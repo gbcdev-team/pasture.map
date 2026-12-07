@@ -6,13 +6,13 @@
   <title>좌석 배치도</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
   <header>
     <h1>좌석 배치도</h1>
     <input id="search" class="search" type="search" placeholder="목자·목원 이름 검색">
-    <button id="loadBtn" class="btn" type="button">명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
+    <button id="loadBtn" class="btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
     <button id="resetBtn" class="btn" type="button" hidden>기본 명단으로</button>
     <button id="authBtn" class="btn" type="button" hidden>로그인</button>
     <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" hidden>
@@ -26,9 +26,9 @@
       </div>
     </div>
     <div class="zoom">
-      <button id="zoomIn" type="button" aria-label="확대">+</button>
-      <button id="zoomOut" type="button" aria-label="축소">−</button>
-      <button id="zoomFit" class="fit" type="button" aria-label="화면에 맞춤">맞춤</button>
+      <button id="zoomIn" type="button" aria-label="확대"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+      <button id="zoomOut" type="button" aria-label="축소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="zoomFit" type="button" aria-label="화면에 맞춤"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
     </div>
   </main>
 
@@ -36,7 +36,7 @@
     <div class="popup-head">
       <h2 id="pName" tabindex="-1" autofocus></h2>
       <span id="pZone" class="badge"></span>
-      <button class="close" type="button" aria-label="닫기">×</button>
+      <button class="close" type="button" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div class="popup-body">
       <p id="pCount" class="count"></p>
@@ -47,21 +47,19 @@
   <dialog id="login">
     <div class="popup-head">
       <h2>로그인</h2>
-      <button class="close" type="button" aria-label="닫기">×</button>
+      <button class="close" type="button" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <form id="loginForm" class="popup-body login-form">
       <label for="loginEmail">허용된 이메일</label>
       <input id="loginEmail" class="field" type="email" autocomplete="email" required>
-      <label for="loginCode" hidden>메일로 받은 6자리 코드</label>
-      <input id="loginCode" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" hidden>
-      <button id="loginSubmit" class="btn primary" type="submit">코드 받기</button>
+      <button id="loginSubmit" class="btn primary" type="submit">로그인 링크 받기</button>
       <p id="loginMsg" class="count" aria-live="polite"></p>
     </form>
   </dialog>
 
-  <script src="js/data/seats.js?v=10"></script>
-  <script src="js/data/members.js?v=10"></script>
-  <script src="js/config.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/data/seats.js?v=12"></script>
+  <script src="js/data/members.js?v=12"></script>
+  <script src="js/config.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>

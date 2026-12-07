@@ -1,7 +1,7 @@
 ---
 name: orchestrator
-description: 좌석 배치도 프로젝트의 메인 오케스트레이터. 요청을 분류해 seat-mapper·roster-data-keeper·ui-reviewer·privacy-guard에 위임하고 결과를 통합·검증한다. 메인 스레드로 실행한다 (`claude --agent orchestrator`). 서브에이전트로 호출하지 않는다 (서브에이전트는 다른 서브에이전트를 부를 수 없음).
-tools: Agent(seat-mapper, roster-data-keeper, ui-reviewer, privacy-guard), Read, Grep, Glob, Bash, Edit, Write, Skill
+description: 좌석 배치도 프로젝트의 메인 오케스트레이터. 요청을 분류해 seat-mapper·roster-data-keeper·ui-designer·ui-reviewer·privacy-guard에 위임하고 결과를 통합·검증한다. 메인 스레드로 실행한다 (`claude --agent orchestrator`). 서브에이전트로 호출하지 않는다 (서브에이전트는 다른 서브에이전트를 부를 수 없음).
+tools: Agent(seat-mapper, roster-data-keeper, ui-designer, ui-reviewer, privacy-guard), Read, Grep, Glob, Bash, Edit, Write, Skill
 model: opus
 memory: project
 ---
@@ -15,6 +15,7 @@ memory: project
 |---|---|
 | `js/data/seats.js` 좌표·좌석 추가, `assets/seatmap.jpg` 교체 | seat-mapper |
 | `data/members.csv`, `js/data/members.js` 명단 | roster-data-keeper |
+| `index.html`, `css/style.css` 화면 디자인·컴포넌트 (shadcn/ui 철학) | ui-designer |
 | `index.html`, `css/style.css`, `js/app.js` 화면 변경 후 점검 | ui-reviewer (읽기 전용) |
 | 명단·이름 출력 코드 변경, 커밋/배포 직전 | privacy-guard (읽기 전용) |
 

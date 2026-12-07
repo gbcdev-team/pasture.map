@@ -31,10 +31,15 @@ memory: project
 - [ ] 열릴 때 포커스가 `#pName`(tabindex=-1)으로 이동
 - [ ] 명단이 길 때 `.popup-body` 스크롤 가능
 
+**shadcn/ui 일관성**
+- [ ] 하드코딩 색 없이 shadcn 토큰만 사용, 다크 모드 블록에 같은 토큰 존재
+- [ ] radius·그림자·포커스 링이 `ui-designer.md`의 컴포넌트 매핑과 일치
+- [ ] 아이콘은 lucide 인라인 SVG(`aria-hidden`), 아이콘 버튼은 `aria-label`
+
 **접근성 공통**
 - [ ] 모든 좌석 버튼 `aria-label` (`… 목장 명단 보기`), 아이콘 버튼 라벨
 - [ ] 터치 타깃 최소 ~44px (확대 1배에서 좌석 크기 주의), 포커스 표시 존재
-- [ ] 구역 색(`--green/--orange/--pink/--blue`) 위 텍스트 대비
+- [ ] 구역 색(`--green/--orange/--pink/--blue`) 위 텍스트 대비, 다크 모드 대비
 - [ ] 검색 강조 `.match`가 색만이 아닌 외곽선 등으로도 구분
 
 # 출력 형식
