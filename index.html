@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>좌석 배치도</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <header>
     <h1>좌석 배치도</h1>
     <input id="search" class="search" type="search" placeholder="목자·목원 이름 검색">
     <button id="loadBtn" class="btn" type="button">명단 불러오기<span class="btn-long"> (엑셀/CSV)</span></button>
+    <button id="resetBtn" class="btn" type="button" hidden>기본 명단으로</button>
+    <button id="authBtn" class="btn" type="button" hidden>로그인</button>
     <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" hidden>
     <div id="status" class="status"></div>
   </header>
@@ -41,8 +44,24 @@
     </div>
   </dialog>
 
-  <script src="js/data/seats.js?v=5"></script>
-  <script src="js/data/members.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <dialog id="login">
+    <div class="popup-head">
+      <h2>로그인</h2>
+      <button class="close" type="button" aria-label="닫기">×</button>
+    </div>
+    <form id="loginForm" class="popup-body login-form">
+      <label for="loginEmail">허용된 이메일</label>
+      <input id="loginEmail" class="field" type="email" autocomplete="email" required>
+      <label for="loginCode" hidden>메일로 받은 6자리 코드</label>
+      <input id="loginCode" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" hidden>
+      <button id="loginSubmit" class="btn primary" type="submit">코드 받기</button>
+      <p id="loginMsg" class="count" aria-live="polite"></p>
+    </form>
+  </dialog>
+
+  <script src="js/data/seats.js?v=8"></script>
+  <script src="js/data/members.js?v=8"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

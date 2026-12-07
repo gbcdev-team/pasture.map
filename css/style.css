@@ -184,6 +184,20 @@ dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .roster li.hit .name { color: #dc2626; }
 .empty { color: var(--muted); padding: 12px 0; }
 
+/* 로그인 (Supabase) */
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.login-form { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; }
+.login-form label { font-size: 13px; color: var(--muted); }
+.field {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px; /* 16px 미만이면 iOS가 확대함 */
+}
+.login-form .btn { min-height: 44px; margin-top: 4px; }
+.login-form .count { margin: 4px 0 0; }
+
 .btn-long { display: inline; }
 
 @media (max-width: 600px) {

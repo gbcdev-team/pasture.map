@@ -18,13 +18,15 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 ## 아키텍처
 
 **스크립트 로드 순서가 곧 의존성이다.** 모듈 시스템 없이 `index.html`의 `<script>` 순서로 전역 상수를 공유한다:
-`xlsx (CDN)` → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/app.js`
+`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/app.js`
 
 **좌표계:** `seats.js`의 `x/y/w/h`는 1920×1080 원본 이미지 기준 픽셀. `app.js`가 이를 퍼센트로 변환해 버튼을 배치하므로 지도 크기가 바뀌어도 좌석이 따라간다. 확대/축소는 CSS 변수 `--zoom` 하나로 `.map` 너비를 바꾸는 방식(`css/style.css`)이며, `setZoom()`이 스크롤 위치를 보정해 화면 중심을 유지한다.
 
 **명단 데이터 흐름:**
 - 원본은 `data/members.csv` (열: `좌석ID,목자,목원,비고`, UTF-8 BOM). `js/data/members.js`는 같은 내용을 템플릿 문자열로 복제한 것으로, 페이지가 `file://`이나 fetch 없이도 목데이터를 띄우기 위함이다. CSV를 고치면 반드시 sync 스크립트로 맞춘다.
-- 페이지 로드 시 목데이터를, '명단 불러오기' 시 사용자의 엑셀/CSV를 동일한 경로(`XLSX.read` → `sheet_to_json` → `setMembers`)로 처리한다. 실제 명단은 브라우저 안에서만 읽히고 어디에도 저장·전송되지 않는다.
+- 페이지 로드 시 목데이터를, '명단 불러오기' 시 사용자의 엑셀/CSV를 동일한 경로(`XLSX.read` → `sheet_to_json` → `setMembers`)로 처리한다. 실제 명단은 브라우저 안에서만 읽히고, 새로고침 유지를 위해 sessionStorage에만 보관된다(탭을 닫거나 '목데이터로'를 누르면 삭제). 서버 전송·영구 저장은 없다.
+- **공유 명단(Supabase):** 허용된 계정으로 로그인하면 서버의 `roster`를 기본 명단으로 쓴다. admin이 불러오기를 하면 목자 이름은 좌석ID로 바꿔 빼고, `maskName()`으로 가린 목원 이름만 `replace_roster()`로 서버 명단을 교체한다. 서버에는 원문 이름이 없으므로 검색은 검색어를 같은 방식으로 가려 비교한다(`nameMatches`). 설정·권한 관리는 [supabase/README.md](supabase/README.md)를 본다.
+- 시작할 때 명단 우선순위: 이 탭의 sessionStorage → 서버 명단(허용 계정) → 목데이터.
 - 좌석 ↔ 명단 매칭(`findRoster`): `좌석ID` 우선, 없으면 `목자` 이름으로. 같은 목자 이름의 좌석이 여러 개면 이름 매칭을 하지 않으므로 그런 좌석은 CSV에 좌석ID가 필수다.
 - 화면에 표시되는 목원 이름은 항상 `maskName()`으로 가린다.
 
