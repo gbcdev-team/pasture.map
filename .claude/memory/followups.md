@@ -1,4 +1,4 @@
-# 남은 일 (2026-12-07, 커밋 `5d5712a` 이후)
+# 남은 일 (2026-12-07, 커밋 `994746f` 이후)
 
 처리한 항목은 지운다.
 
@@ -10,3 +10,4 @@
 - [ ] Supabase URL Configuration 설정 여부 확인 ([supabase-state.md](supabase-state.md)).
 - [ ] 예전 테이블 `roster`/`roster_access` 삭제 여부 확인.
 - [ ] 옛 브랜치 `chore/claude-code-setup` 삭제 (요청 시).
+- [ ] **OG 이미지 주소 확인:** `og:image`의 `https://gbcdev-team.github.io/pasture.map/assets/og-image.jpg`는 추정값. 실제 배포 주소와 카카오톡 미리보기(공유 디버거로 캐시 초기화)를 확인한다.
