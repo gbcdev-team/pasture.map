@@ -105,6 +105,8 @@ function openPopup(seat) {
 
   const ul = document.getElementById("pList");
   ul.replaceChildren();
+  resetPopupView();
+  const staff = role === "admin" || role === "leader";
   if (!list.length) {
     const li = document.createElement("li");
     li.className = "empty";
@@ -121,6 +123,16 @@ function openPopup(seat) {
     name.className = "name";
     name.textContent = maskName(m["목원"]);
     li.append(num, name);
+    if (staff) { // admin·목자: 누르면 1년 출석 히스토리
+      const open = () => showMemberHistory(seat, name.textContent);
+      li.className += " clickable";
+      li.tabIndex = 0;
+      li.setAttribute("role", "button");
+      li.addEventListener("click", open);
+      li.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+      });
+    }
     if (m["비고"]) {
       const note = document.createElement("span");
       note.className = "note";
@@ -129,7 +141,9 @@ function openPopup(seat) {
     }
     ul.appendChild(li);
   });
+  ul.dataset.seat = seat.id;
   popup.showModal();
+  markTodayPresent(seat, ul); // admin·목자에게만 오늘 출석 라벨을 비동기로 붙인다
 }
 
 // 확대/축소: (fx, fy) 화면 좌표의 지점이 제자리에 남도록 스크롤 보정 (기본은 화면 중심)
@@ -414,4 +428,6 @@ async function start() {
   await useDefault();
   initCheckin(); // 명단을 불러온 뒤 QR 출석 화면 열기
 }
+// lucide 아이콘(CDN): <i data-lucide="이름">을 SVG로 바꾼다. CDN 실패 시 아이콘만 빠진다
+if (window.lucide) lucide.createIcons({ attrs: { width: 16, height: 16, "aria-hidden": "true" } });
 start();

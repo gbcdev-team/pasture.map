@@ -75,7 +75,7 @@ as $$
 declare
   r text := public.pasture_map_role();
   t text := left(replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''), 40);
-  m integer := least(greatest(coalesce(p_minutes, 180), 5), 720);
+  m integer := least(greatest(coalesce(p_minutes, 180), 5), 1440);
 begin
   if r is distinct from 'admin'
      and not (r = 'leader' and p_seat is not null and p_seat = any (public.pasture_map_seats())) then

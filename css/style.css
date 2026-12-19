@@ -50,6 +50,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 svg { display: block; flex-shrink: 0; }
+.menu-btn svg { width: 20px; height: 20px; }
+.booking .icon-only svg { width: 22px; height: 22px; }
 
 /* 상단 바: 제목·상태 / 검색 / 메뉴 + 구역 칩 */
 header {
@@ -403,6 +405,7 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .login-form .pick-btn { width: 100%; height: 44px; margin-top: 0; justify-content: flex-start; font-size: 16px; }
 .login-form .pick-btn.done { background: var(--primary); color: var(--primary-foreground); }
 .roster .note.present { background: var(--primary); color: var(--primary-foreground); }
+.roster .note.present + .note { margin-left: 0; } /* 출석 라벨 뒤의 비고는 바로 옆에 붙인다 */
 
 
 @media (max-width: 600px) {
@@ -456,3 +459,22 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
   }
 }
 @keyframes sheet-up { from { transform: translateY(100%); } }
+
+/* 명단 팝업: 목원 행을 눌러 1년 출석 히스토리 보기 (admin·목자) */
+.roster li.clickable { cursor: pointer; }
+.roster li.clickable:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: calc(var(--radius) - 2px); }
+.hist-back { height: 40px; margin-bottom: 8px; padding: 0 12px 0 8px; gap: 4px; }
+.hist-name { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.025em; }
+/* 월별 출석률 막대 그래프: 가로 스크롤 없이 12칸을 균등 분할 */
+.bar-chart { display: flex; gap: 4px; margin: 8px 0 16px; }
+.bar-chart:empty { display: none; }
+.bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar-val, .bar-label { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+.bar-track { width: 100%; height: 96px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border); }
+.bar { width: 100%; background: var(--border); border-radius: 4px 4px 0 0; }
+.bar.current { background: var(--primary); }
+@media (hover: hover) {
+  .roster li.clickable:hover .name { text-decoration: underline; }
+  .bar-col:hover .bar { background: var(--muted-foreground); }
+  .bar-col:hover .bar.current { background: var(--primary); }
+}

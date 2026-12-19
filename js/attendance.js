@@ -119,7 +119,10 @@ qrStart.addEventListener("click", async () => {
   qrStart.disabled = true;
   const label = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD
   const seatId = qrSeat.value;
-  const { data, error } = await sb.rpc("pasture_map_start_session", { p_minutes: 180, p_label: label, p_seat: seatId || null });
+  const endOfDay = new Date();
+  endOfDay.setHours(24, 0, 0, 0); // 주일 하루 동안: 오늘 자정까지 유효
+  const minutes = Math.max(5, Math.ceil((endOfDay - Date.now()) / 60000));
+  const { data, error } = await sb.rpc("pasture_map_start_session", { p_minutes: minutes, p_label: label, p_seat: seatId || null });
   qrStart.disabled = false;
   if (error || !data?.length) {
     qrMeta.textContent = `QR을 만들지 못했습니다 (오류 ${error?.code ?? "알 수 없음"})`;
@@ -208,6 +211,159 @@ function initCheckin() {
     renderPick();
   }
   checkinDlg.showModal();
+}
+
+// --- admin·목자: 명단 팝업에 오늘 출석 라벨 ---
+// 오늘 만든 세션(전체 목장용 + 해당 목장용)의 출석을 합쳐 이름 옆에 '출석'을 붙인다. 열람 권한이 없으면 아무것도 하지 않는다.
+async function markTodayPresent(seat, ul) {
+  if (!sb || (role !== "admin" && role !== "leader")) return;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const { data: sessions, error } = await sb.from("pasture_map_sessions")
+    .select("id, seat_id").gte("created_at", today.toISOString());
+  if (error || !sessions?.length) return;
+  const ids = sessions.filter(s => !s.seat_id || s.seat_id === seat.id).map(s => s.id);
+  if (!ids.length) return;
+  const { data, error: attError } = await sb.from("pasture_map_attendance")
+    .select("member_masked").eq("seat_id", seat.id).in("session_id", ids);
+  if (attError || !data?.length || ul.dataset.seat !== seat.id) return; // 그 사이 다른 목장 팝업으로 바뀌었으면 무시
+  const present = new Set(data.map(r => r.member_masked));
+  for (const li of ul.querySelectorAll("li")) {
+    const name = li.querySelector(".name");
+    if (!name || !present.has(name.textContent)) continue;
+    const badge = document.createElement("span");
+    badge.className = "note present";
+    badge.textContent = "출석";
+    name.after(badge);
+  }
+}
+
+// --- admin·목자: 목원 1년 출석 히스토리 ---
+const pCount = document.getElementById("pCount");
+const pList = document.getElementById("pList");
+const pHistory = document.getElementById("pHistory");
+const hName = document.getElementById("hName");
+const hSummary = document.getElementById("hSummary");
+const hList = document.getElementById("hList");
+const hChart = document.getElementById("hChart");
+let historyReq = 0; // 늦게 도착한 응답이 다른 목원 화면을 덮어쓰지 않게 하는 번호
+
+const dayKey = iso => new Date(iso).toLocaleDateString("sv-SE"); // 로컬 날짜 YYYY-MM-DD
+
+// 그 목장에 적용되는 세션(전체용·해당 목장용)이 열린 날을 합쳐, 날짜별 출석 여부와 요약을 만든다
+function buildHistory(sessions, attendance, seatId) {
+  const sessionDay = new Map();
+  const days = new Map();
+  for (const s of sessions) {
+    if (s.seat_id && s.seat_id !== seatId) continue;
+    const day = dayKey(s.created_at);
+    sessionDay.set(s.id, day);
+    if (!days.has(day)) days.set(day, false);
+  }
+  for (const a of attendance) {
+    const day = sessionDay.get(a.session_id);
+    if (day) days.set(day, true);
+  }
+  const list = [...days].map(([date, present]) => ({ date, present })).sort((a, b) => b.date.localeCompare(a.date));
+  return { days: list, present: list.filter(d => d.present).length, total: list.length };
+}
+
+// 2026년 12월부터 2027년 12월까지 13개월(왼쪽 끝 12월) 월별 출석 수·QR이 열린 횟수
+const CHART_START = { year: 2026, month: 11 }; // month는 0부터 (11 = 12월)
+function buildMonthly(days) {
+  const months = [];
+  for (let i = 0; i < 13; i++) {
+    const d = new Date(CHART_START.year, CHART_START.month + i, 1);
+    months.push({ key: dayKey(d).slice(0, 7), month: d.getMonth() + 1, present: 0, total: 0 });
+  }
+  for (const day of days) {
+    const m = months.find(x => x.key === day.date.slice(0, 7));
+    if (!m) continue;
+    m.total++;
+    if (day.present) m.present++;
+  }
+  return months;
+}
+
+// 월별 출석률 막대 그래프 (막대 높이 = 출석률, 위 글자 = 출석/열린 횟수)
+function renderChart(months) {
+  hChart.replaceChildren(...months.map(m => {
+    const col = document.createElement("div");
+    col.className = "bar-col";
+    const val = document.createElement("span");
+    val.className = "bar-val";
+    val.textContent = m.total ? `${m.present}/${m.total}` : "–";
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    const bar = document.createElement("div");
+    bar.className = m.key === dayKey(new Date()).slice(0, 7) ? "bar current" : "bar";
+    bar.style.height = m.total ? `${Math.max(4, Math.round((m.present / m.total) * 100))}%` : "0";
+    track.append(bar);
+    const label = document.createElement("span");
+    label.className = "bar-label";
+    label.textContent = `${m.month}월`;
+    col.append(val, track, label);
+    col.title = m.total ? `${m.month}월 ${m.present}/${m.total}회` : `${m.month}월 QR 기록 없음`;
+    return col;
+  }));
+}
+
+function dayLabel(key) {
+  const date = new Date(`${key}T00:00:00`);
+  const year = date.getFullYear() === new Date().getFullYear() ? "" : `${date.getFullYear()}년 `;
+  const weekday = date.toLocaleDateString("ko-KR", { weekday: "short" });
+  return `${year}${date.getMonth() + 1}월 ${date.getDate()}일 (${weekday})`;
+}
+
+// 팝업을 열 때마다 목록 화면으로 되돌린다
+function resetPopupView() {
+  historyReq++;
+  pHistory.hidden = true;
+  pCount.hidden = false;
+  pList.hidden = false;
+}
+document.getElementById("hBack").addEventListener("click", resetPopupView);
+
+async function showMemberHistory(seat, masked) {
+  const req = ++historyReq;
+  pCount.hidden = true;
+  pList.hidden = true;
+  pHistory.hidden = false;
+  hName.textContent = `${masked} · ${seat.name} 목장`;
+  hSummary.textContent = "불러오는 중…";
+  hList.replaceChildren();
+  hChart.replaceChildren();
+  const since = new Date();
+  since.setFullYear(since.getFullYear() - 1);
+  const [sess, att] = await Promise.all([
+    sb.from("pasture_map_sessions").select("id, seat_id, created_at").gte("created_at", since.toISOString()),
+    sb.from("pasture_map_attendance").select("session_id").eq("seat_id", seat.id).eq("member_masked", masked)
+      .gte("checked_at", since.toISOString()),
+  ]);
+  if (req !== historyReq) return;
+  const error = sess.error || att.error;
+  if (error) {
+    hSummary.textContent = `출석 기록을 불러오지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`;
+    return;
+  }
+  const { days, present, total } = buildHistory(sess.data, att.data, seat.id);
+  if (!total) {
+    hSummary.textContent = "최근 1년간 출석 QR이 열린 기록이 없습니다.";
+    return;
+  }
+  hSummary.textContent = `최근 1년 출석 ${present}/${total}회 (${Math.round((present / total) * 100)}%)`;
+  renderChart(buildMonthly(days));
+  hList.replaceChildren(...days.map(d => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = dayLabel(d.date);
+    const state = document.createElement("span");
+    state.className = d.present ? "note present" : "note";
+    state.textContent = d.present ? "출석" : "결석";
+    li.append(name, state);
+    return li;
+  }));
 }
 
 // --- admin·목자: 출석 기록 보기 ---
