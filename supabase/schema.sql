@@ -13,7 +13,7 @@ create table if not exists public.pasture_map_roster (
   id            bigint generated always as identity primary key,
   seat_id       text not null,
   member_masked text not null
-    check (char_length(member_masked) < 2 or member_masked like '%*%'), -- 원문 이름 저장 방지
+    check (member_masked like '%*%'), -- 원문 이름 저장 방지
   note          text not null default '',
   updated_at    timestamptz not null default now()
 );
@@ -72,4 +72,4 @@ revoke execute on function public.pasture_map_replace_roster(jsonb)   from publi
 grant  execute on function public.pasture_map_role()                  to authenticated;
 grant  execute on function public.pasture_map_replace_roster(jsonb)   to authenticated;
 
--- QR 출석 기능은 이 파일 다음에 migrations/2026-12-19-attendance.sql을 실행한다 (leader 역할·출석 테이블·RPC).
+-- QR 출석 기능은 이 파일 다음에 migrations/2026-12-19-attendance.sql, 이어서 2026-12-19-mask-hardening.sql을 실행한다 (leader 역할·출석 테이블·RPC·1글자 이름 마스킹).

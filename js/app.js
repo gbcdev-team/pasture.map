@@ -83,10 +83,10 @@ function findRoster(seat) {
   return (sameName === 1 && rosters.byName.get(seat.name)) || [];
 }
 
-// 이름 가운데 글자 가리기 (홍길동 → 홍*동, 김철 → 김*, 남궁민수 → 남**수)
+// 이름 가운데 글자 가리기 (홍길동 → 홍*동, 김철 → 김*, 남궁민수 → 남**수, 1글자는 전부 가려 *)
 function maskName(name) {
   const chars = [...name];
-  if (chars.length < 2) return name;
+  if (chars.length < 2) return chars.length ? "*" : name;
   if (chars.length === 2) return chars[0] + "*";
   return chars[0] + "*".repeat(chars.length - 2) + chars[chars.length - 1];
 }

@@ -26,7 +26,7 @@ create table if not exists public.pasture_map_attendance (
   session_id    uuid not null references public.pasture_map_sessions (id) on delete cascade,
   seat_id       text not null,
   member_masked text not null
-    check (char_length(member_masked) < 2 or member_masked like '%*%'), -- 원문 이름 저장 방지
+    check (member_masked like '%*%'), -- 원문 이름 저장 방지
   checked_at    timestamptz not null default now(),
   unique (session_id, seat_id, member_masked)
 );
