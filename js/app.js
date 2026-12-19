@@ -275,18 +275,24 @@ const sb = window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
 const authBtn = document.getElementById("authBtn");
 const loadBtn = document.getElementById("loadBtn");
 let signedIn = false;
-let role = null; // 허용 목록의 역할: "viewer" | "admin" | null
+let role = null; // 허용 목록의 역할: "viewer" | "leader" | "admin" | null
+let mySeats = []; // 목자(leader)의 담당 좌석ID
 
 async function refreshRole() {
   const { data: { session } } = await sb.auth.getSession();
   signedIn = !!session;
   role = null;
+  mySeats = [];
   if (signedIn) {
-    const { data } = await sb.from("pasture_map_access").select("role").maybeSingle();
+    let { data, error } = await sb.from("pasture_map_access").select("role, seat_ids").maybeSingle();
+    // seat_ids는 출석 마이그레이션이 만드는 열이다. 아직 없으면 role만 읽어 기존 기능(명단 불러오기)을 유지한다.
+    if (error) ({ data } = await sb.from("pasture_map_access").select("role").maybeSingle());
     role = data?.role ?? null;
+    mySeats = data?.seat_ids ?? [];
   }
   authBtn.hidden = false;
   loadBtn.hidden = role !== "admin"; // 명단 불러오기는 admin만
+  applyAttendanceRole();
   authBtn.textContent = signedIn ? "로그아웃" : "로그인";
   authBtn.classList.toggle("primary", !signedIn); // 로그인만 강조, 로그아웃은 outline
 }
@@ -406,5 +412,6 @@ async function start() {
   }
   if (sb) await refreshRole().catch(() => {});
   await useDefault();
+  initCheckin(); // 명단을 불러온 뒤 QR 출석 화면 열기
 }
 start();

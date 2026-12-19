@@ -51,6 +51,21 @@ Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(�
 2. **명단 불러오기**로 엑셀/CSV를 선택하고 확인 창에서 진행한다.
 3. 상태 줄에 `서버 명단 · … · 방금 N명 올림`이 나오면 끝이다. 목자들은 새로고침하면 바로 새 명단을 본다.
 
+## QR 출석
+
+현장에서 admin이 QR을 보여 주면 목원이 휴대폰으로 찍어 출석한다. 로그인은 필요 없다.
+
+- **적용**: `schema.sql` 다음에 [`migrations/2026-12-19-attendance.sql`](migrations/2026-12-19-attendance.sql)을 SQL Editor에서 실행한다.
+- **흐름**: admin·목자 '출석 QR' → 대상 목장 선택(목자는 담당 목장만, admin은 '전체 목장'도 가능) → '새 QR 만들기'(기본 180분 유효, `pasture_map_start_session`) → 목원이 QR로 `?checkin=토큰&seat=좌석ID` 진입 → 목장 고정 상태에서 마스킹 이름 선택 → `pasture_map_check_in` 호출. 같은 사람은 한 번만 기록되고(`dup`), 만료·잘못된 토큰·다른 목장 QR(`wrong_seat`)은 거부된다. 목자는 자기가 만든 세션만 종료할 수 있다.
+- **재적용**: 이미 이전 버전을 적용했어도 이 파일을 다시 실행하면 `seat_id`·`created_by` 열과 새 함수 시그니처가 반영된다.
+- **권한**: `anon`은 `check_in` 실행만 가능하다. 출석·세션 테이블은 직접 읽기·쓰기가 막혀 있고(세션 `token` 열은 읽을 수도 없다), 열람은 로그인한 admin(전체)·leader(담당 목장)만 한다.
+- **목자(leader) 등록**: Users에 추가한 뒤 SQL Editor에서 담당 좌석ID와 함께 넣는다. 목자 로그인은 SMTP 연결이 필요하다.
+  ```sql
+  insert into public.pasture_map_access (email, role, seat_ids)
+  values ('mokja@example.com', 'leader', array['B09']);
+  ```
+- **한계**: 한 목장에 마스킹이 같은 이름이 둘이면 한 명으로 합쳐진다. QR 사진을 공유하면 만료 전까지 원격 출석이 가능하므로 '출석 종료'로 즉시 닫을 수 있다.
+
 ## 주의
 
 - 명단이 공개이므로 이름은 반드시 마스킹되어 올라가야 한다(DB 제약이 막는다). 비고(장기결석·새가족 등)도 공개되니 올릴 내용을 담당자가 판단한다.

@@ -4,8 +4,8 @@
 
 - [작업 방식](workflow.md) — 요청·검증·커밋/배포 흐름, 스크린샷 검증 방법, 실명 수정 요청 대응
 - [디자인·기능 결정](design-decisions.md) — shadcn, 흰 테마, 영화 예매식 UI, 모바일 2배, PC 768px, 불러오기 admin 전용, sessionStorage 없음, 2027 제목·카카오 썸네일
-- [Supabase 상태](supabase-state.md) — 공개 읽기 결정, 매직 링크 로그인, SMTP 한계, MCP 직접 수정·read_only, 미확인 설정
+- [Supabase 상태](supabase-state.md) — 공개 읽기 결정, 매직 링크 로그인, SMTP 한계, MCP 직접 수정·read_only, QR 출석 결정·미적용, 미확인 설정
 - [주의할 점](gotchas.md) — CSV 줄바꿈, `[hidden]` 덮어쓰기, CSS 우선순위 등 실제로 겪은 문제
 - [남은 일](followups.md) — 실기기 검증, 1글자 이름 마스킹, OG 이미지 주소 확인 등
 
-최종 갱신: 2026-12-19 (배포 커밋 `6458972` 기준)
+최종 갱신: 2026-12-19 (커밋 `c86c708` 기준, QR 출석 미커밋)

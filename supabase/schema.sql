@@ -71,3 +71,5 @@ revoke execute on function public.pasture_map_role()                  from publi
 revoke execute on function public.pasture_map_replace_roster(jsonb)   from public, anon;
 grant  execute on function public.pasture_map_role()                  to authenticated;
 grant  execute on function public.pasture_map_replace_roster(jsonb)   to authenticated;
+
+-- QR 출석 기능은 이 파일 다음에 migrations/2026-12-19-attendance.sql을 실행한다 (leader 역할·출석 테이블·RPC).
