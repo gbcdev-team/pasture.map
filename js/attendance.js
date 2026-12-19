@@ -289,7 +289,7 @@ function buildMonthly(days) {
 
 // 월별 출석률 막대 그래프 (막대 높이 = 출석률, 위 글자 = 출석/열린 횟수)
 function renderChart(months) {
-  hChart.replaceChildren(...months.map(m => {
+  hChart.replaceChildren(...months.map((m, i) => {
     const col = document.createElement("div");
     col.className = "bar-col";
     const val = document.createElement("span");
@@ -300,6 +300,7 @@ function renderChart(months) {
     const bar = document.createElement("div");
     bar.className = m.key === dayKey(new Date()).slice(0, 7) ? "bar current" : "bar";
     bar.style.height = m.total ? `${Math.max(4, Math.round((m.present / m.total) * 100))}%` : "0";
+    bar.style.setProperty("--i", i);
     track.append(bar);
     const label = document.createElement("span");
     label.className = "bar-label";
