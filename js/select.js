@@ -86,10 +86,20 @@ function enhanceSelect(select) {
     els[active].scrollIntoView({ block: "nearest" });
   }
 
+  // 모바일 키보드가 올라오면 보이는 영역(visualViewport)이 줄어든다. 검색창이 있는 목록은 보이는 영역 맨 위에 붙인다
   function place() {
+    const vv = window.visualViewport || { offsetTop: 0, offsetLeft: 0, width: window.innerWidth, height: window.innerHeight };
+    if (!search.hidden && window.matchMedia("(max-width: 600px)").matches) {
+      panel.style.left = `${vv.offsetLeft + 12}px`;
+      panel.style.width = `${vv.width - 24}px`;
+      panel.style.top = `${vv.offsetTop + 12}px`;
+      panel.style.bottom = "auto";
+      panel.style.maxHeight = `${vv.height - 24}px`;
+      return;
+    }
     const r = trigger.getBoundingClientRect();
-    const below = window.innerHeight - r.bottom - 12;
-    const above = r.top - 12;
+    const below = vv.offsetTop + vv.height - r.bottom - 12;
+    const above = r.top - vv.offsetTop - 12;
     const up = below < 200 && above > below;
     panel.style.left = `${r.left}px`;
     panel.style.width = `${r.width}px`;
@@ -110,7 +120,11 @@ function enhanceSelect(select) {
     setActive(sel < 0 ? 0 : sel);
     if (!search.hidden && window.matchMedia("(hover: hover)").matches) search.focus();
     document.addEventListener("pointerdown", onOutside, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("resize", place);
+    if (window.visualViewport) {
+      visualViewport.addEventListener("resize", place);
+      visualViewport.addEventListener("scroll", place);
+    }
   }
 
   function close(focus = false) {
@@ -118,7 +132,11 @@ function enhanceSelect(select) {
     panel.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", onOutside, true);
-    window.removeEventListener("resize", close);
+    window.removeEventListener("resize", place);
+    if (window.visualViewport) {
+      visualViewport.removeEventListener("resize", place);
+      visualViewport.removeEventListener("scroll", place);
+    }
     if (focus === true) trigger.focus();
   }
 
