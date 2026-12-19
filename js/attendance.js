@@ -54,6 +54,7 @@ for (const dlg of [qrDlg, checkinDlg, attDlg]) {
 
 // --- admin·목자: QR 만들기 ---
 const qrSeat = document.getElementById("qrSeat");
+enhanceSelect(qrSeat);
 const qrCanvas = document.getElementById("qrCanvas");
 const qrMeta = document.getElementById("qrMeta");
 const qrStart = document.getElementById("qrStart");
@@ -152,6 +153,7 @@ qrEnd.addEventListener("click", async () => {
 
 // --- 목원: QR로 들어와 본인 선택 ---
 const ckSeat = document.getElementById("ckSeat");
+enhanceSelect(ckSeat);
 const ckList = document.getElementById("ckList");
 const ckMsg = document.getElementById("ckMsg");
 // 토큰은 로드 즉시 읽고 주소창에서 지운다 (이후 비동기 초기화 동안 주소에 남지 않게)
@@ -368,7 +370,9 @@ async function showMemberHistory(seat, masked) {
 
 // --- admin·목자: 출석 기록 보기 ---
 const attSession = document.getElementById("attSession");
+enhanceSelect(attSession);
 const attSeat = document.getElementById("attSeat");
+enhanceSelect(attSeat);
 const attCount = document.getElementById("attCount");
 const attList = document.getElementById("attList");
 

@@ -18,7 +18,7 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 ## 아키텍처
 
 **스크립트 로드 순서가 곧 의존성이다.** 모듈 시스템 없이 `index.html`의 `<script>` 순서로 전역 상수를 공유한다:
-`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/attendance.js` → `js/app.js`
+`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/select.js` (`enhanceSelect`, shadcn 모양 선택창) → `js/attendance.js` → `js/app.js`
 
 **좌표계:** `seats.js`의 `x/y/w/h`는 1920×1080 원본 이미지 기준 픽셀. `app.js`가 이를 퍼센트로 변환해 버튼을 배치하므로 지도 크기가 바뀌어도 좌석이 따라간다. 확대/축소는 CSS 변수 `--zoom` 하나로 `.map` 너비를 바꾸는 방식(`css/style.css`)이며, `setZoom()`이 스크롤 위치를 보정해 화면 중심을 유지한다.
 

@@ -479,3 +479,45 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
   .bar-col:hover .bar { background: var(--muted-foreground); }
   .bar-col:hover .bar.current { background: var(--primary); }
 }
+
+/* Select (shadcn): 원본 <select>는 숨기고 트리거 + 팝오버 목록을 쓴다 */
+.ui-select { position: relative; }
+.ui-select-native { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.ui-select-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; height: 40px; padding: 0 12px;
+  border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px);
+  background: transparent; color: var(--foreground);
+  font: inherit; font-size: 16px; text-align: left;
+  box-shadow: var(--shadow-xs); cursor: pointer;
+  transition: box-shadow .15s, border-color .15s;
+}
+.ui-select-trigger:focus-visible, .ui-select-trigger[aria-expanded="true"] {
+  outline: none; border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
+}
+.ui-select-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.ui-select-trigger svg { width: 16px; height: 16px; opacity: .5; }
+.ui-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select-label.placeholder { color: var(--muted-foreground); }
+.ui-select-panel {
+  position: fixed; z-index: 1000; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--popover); color: var(--foreground);
+  border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+  box-shadow: var(--shadow-lg);
+}
+.ui-select-panel[hidden] { display: none; }
+.ui-select-search {
+  flex-shrink: 0; height: 44px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--border);
+  background: transparent; font: inherit; font-size: 16px; outline: none;
+}
+.ui-select-list { overflow-y: auto; padding: 4px; overscroll-behavior: contain; }
+.ui-select-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 40px; padding: 0 8px 0 12px; border-radius: calc(var(--radius) - 4px);
+  font-size: 15px; cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.ui-select-item.active { background: var(--accent); color: var(--accent-foreground); }
+.ui-select-item[aria-selected="true"] { font-weight: 500; }
+.ui-select-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.ui-select-empty { margin: 0; padding: 12px; font-size: 14px; color: var(--muted-foreground); text-align: center; }

@@ -6,10 +6,11 @@ paths:
 # Vanilla JS 규칙
 
 - 빌드 도구·번들러·프레임워크·npm 패키지를 도입하지 않는다. 브라우저에서 그대로 실행되는 순수 JS만 쓴다.
-- `import`/`export`(ES 모듈)를 쓰지 않는다. 파일 간 공유는 일반 `<script>` 전역으로 하며, 로드 순서는 `seats.js → members.js → config.js → attendance.js → app.js` 고정이다.
+- `import`/`export`(ES 모듈)를 쓰지 않는다. 파일 간 공유는 일반 `<script>` 전역으로 하며, 로드 순서는 `seats.js → members.js → config.js → select.js → attendance.js → app.js` 고정이다.
   - `seats.js`: `MAP_WIDTH`, `MAP_HEIGHT`, `SEATS` 제공
   - `members.js`: `DEFAULT_MEMBERS_CSV` 제공
   - `config.js`: `SUPABASE_URL`, `SUPABASE_ANON_KEY` 제공 (공개 값만)
+  - `select.js`: `enhanceSelect(select)` 제공 (네이티브 <select>를 shadcn 모양으로 감쌈)
   - `attendance.js`: QR 출석 UI. `sb`·`role`·`mySeats`·`findRoster`·`maskName`은 app.js 전역이므로 함수가 호출될 때만 쓴다(로드 시점에 접근 금지)
   - 새 전역을 추가하면 index.html의 스크립트 순서를 함께 확인한다.
 - `const` 우선, 재할당이 필요할 때만 `let`. `var` 금지. 콜백은 화살표 함수.
