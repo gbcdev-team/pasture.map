@@ -18,7 +18,7 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 ## 아키텍처
 
 **스크립트 로드 순서가 곧 의존성이다.** 모듈 시스템 없이 `index.html`의 `<script>` 순서로 전역 상수를 공유한다:
-`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/select.js` (`enhanceSelect`, shadcn 모양 선택창) → `js/attendance.js` → `js/app.js`
+`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/select.js` (`enhanceSelect`, shadcn 모양 선택창) → `js/attendance.js` → `js/app.js` → `js/pwa.js` (서비스 워커 등록)
 
 **좌표계:** `seats.js`의 `x/y/w/h`는 1920×1080 원본 이미지 기준 픽셀. `app.js`가 이를 퍼센트로 변환해 버튼을 배치하므로 지도 크기가 바뀌어도 좌석이 따라간다. 확대/축소는 CSS 변수 `--zoom` 하나로 `.map` 너비를 바꾸는 방식(`css/style.css`)이며, `setZoom()`이 스크롤 위치를 보정해 화면 중심을 유지한다.
 
@@ -38,6 +38,8 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 **디자인:** shadcn/ui 디자인 시스템(zinc 토큰·`--radius`·lucide 아이콘)을 `css/style.css`에 순수 CSS로 옮겨 쓴다. Tailwind·React는 쓰지 않는다. 규칙은 `.claude/agents/ui-designer.md`.
 
 **레이아웃 (영화 예매식):** 상단 바(제목·상태·검색·구역 칩, 600px 이하에서는 불러오기·로그인이 ⋯ 메뉴로) → 지도 → 하단 예매 바(`.booking`). 좌석을 처음 누르면 선택(`selectSeat`, `.seat.selected`)만 하고, 하단 바의 "명단 보기"나 같은 좌석을 다시 누르면 `openPopup`. 구역 칩은 `focusZone`으로 그 구역에 맞춰 확대하고, 두 손가락 핀치는 `setZoom(next, fx, fy)`로 손가락 사이 지점을 기준으로 확대한다. `100dvh`·safe-area 패딩, 데스크톱 기본 + `@media (max-width: 600px)` 오버라이드 구조.
+
+**PWA:** `manifest.webmanifest`(상대경로 — 하위 경로 `/pasture.map/` 배포 때문), `sw.js`(루트, 정적 파일만 캐시·Supabase 요청은 가로채지 않음), 아이콘 `assets/icons/`. 정적 파일 구성이 크게 바뀌면 `sw.js`의 `CACHE` 이름을 올린다.
 
 ## 캐시 버스팅
 
