@@ -240,10 +240,11 @@ async function markTodayPresent(seat, ul) {
   }
 }
 
-// --- admin·목자: 목원 1년 출석 히스토리 ---
+// --- admin·목자: 목원 연간(한 회기) 출석 히스토리 ---
 const pCount = document.getElementById("pCount");
 const pList = document.getElementById("pList");
 const pHistory = document.getElementById("pHistory");
+const hBack = document.getElementById("hBack");
 const hName = document.getElementById("hName");
 const hSummary = document.getElementById("hSummary");
 const hList = document.getElementById("hList");
@@ -270,12 +271,14 @@ function buildHistory(sessions, attendance, seatId) {
   return { days: list, present: list.filter(d => d.present).length, total: list.length };
 }
 
-// 2026년 12월부터 2027년 12월까지 13개월(왼쪽 끝 12월) 월별 출석 수·QR이 열린 횟수
-const CHART_START = { year: 2026, month: 11 }; // month는 0부터 (11 = 12월)
+// 한 회기: 2026년 12월 ~ 2027년 11월 (12개월). 출석 집계·그래프·목록이 모두 이 기간만 다룬다
+const TERM_START = { year: 2026, month: 11 }; // month는 0부터 (11 = 12월)
+const TERM_MONTHS = 12;
+const TERM_LABEL = "2026년 12월 ~ 2027년 11월";
 function buildMonthly(days) {
   const months = [];
-  for (let i = 0; i < 13; i++) {
-    const d = new Date(CHART_START.year, CHART_START.month + i, 1);
+  for (let i = 0; i < TERM_MONTHS; i++) {
+    const d = new Date(TERM_START.year, TERM_START.month + i, 1);
     months.push({ key: dayKey(d).slice(0, 7), month: d.getMonth() + 1, present: 0, total: 0 });
   }
   for (const day of days) {
@@ -322,26 +325,29 @@ function dayLabel(key) {
 function resetPopupView() {
   historyReq++;
   pHistory.hidden = true;
+  hBack.hidden = true;
   pCount.hidden = false;
   pList.hidden = false;
 }
-document.getElementById("hBack").addEventListener("click", resetPopupView);
+hBack.addEventListener("click", resetPopupView);
 
 async function showMemberHistory(seat, masked) {
   const req = ++historyReq;
   pCount.hidden = true;
   pList.hidden = true;
   pHistory.hidden = false;
-  hName.textContent = `${masked} · ${seat.name} 목장`;
+  hBack.hidden = false;
+  hName.textContent = masked; // 목장 이름은 팝업 제목에 이미 있다
   hSummary.textContent = "불러오는 중…";
   hList.replaceChildren();
   hChart.replaceChildren();
-  const since = new Date();
-  since.setFullYear(since.getFullYear() - 1);
+  const since = new Date(TERM_START.year, TERM_START.month, 1);
+  const until = new Date(TERM_START.year, TERM_START.month + TERM_MONTHS, 1);
   const [sess, att] = await Promise.all([
-    sb.from("pasture_map_sessions").select("id, seat_id, created_at").gte("created_at", since.toISOString()),
+    sb.from("pasture_map_sessions").select("id, seat_id, created_at")
+      .gte("created_at", since.toISOString()).lt("created_at", until.toISOString()),
     sb.from("pasture_map_attendance").select("session_id").eq("seat_id", seat.id).eq("member_masked", masked)
-      .gte("checked_at", since.toISOString()),
+      .gte("checked_at", since.toISOString()).lt("checked_at", until.toISOString()),
   ]);
   if (req !== historyReq) return;
   const error = sess.error || att.error;
@@ -351,10 +357,10 @@ async function showMemberHistory(seat, masked) {
   }
   const { days, present, total } = buildHistory(sess.data, att.data, seat.id);
   if (!total) {
-    hSummary.textContent = "최근 1년간 출석 QR이 열린 기록이 없습니다.";
+    hSummary.textContent = `${TERM_LABEL} 출석 QR이 열린 기록이 없습니다.`;
     return;
   }
-  hSummary.textContent = `최근 1년 출석 ${present}/${total}회 (${Math.round((present / total) * 100)}%)`;
+  hSummary.textContent = `${TERM_LABEL} 출석 ${present}/${total}회 (${Math.round((present / total) * 100)}%)`;
   renderChart(buildMonthly(days));
   hList.replaceChildren(...days.map(d => {
     const li = document.createElement("li");

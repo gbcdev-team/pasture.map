@@ -20,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=40">
+  <link rel="stylesheet" href="css/style.css?v=41">
 </head>
 <body>
   <header>
@@ -76,6 +76,7 @@
 
   <dialog id="popup">
     <div class="popup-head">
+      <button id="hBack" class="btn hist-back" type="button" aria-label="명단 목록으로" hidden><i data-lucide="chevron-left"></i></button>
       <h2 id="pName" tabindex="-1" autofocus></h2>
       <span id="pZone" class="badge"></span>
       <button class="close" type="button" aria-label="닫기"><i data-lucide="x"></i></button>
@@ -83,12 +84,11 @@
     <div class="popup-body">
       <p id="pCount" class="count"></p>
       <ul id="pList" class="roster"></ul>
-      <!-- 목원 1년 출석 히스토리 (admin·목자) -->
+      <!-- 목원 연간 출석 히스토리 (admin·목자) -->
       <div id="pHistory" hidden>
-        <button id="hBack" class="btn hist-back" type="button"><i data-lucide="chevron-left"></i>목록</button>
         <p id="hName" class="hist-name"></p>
         <p id="hSummary" class="count" aria-live="polite"></p>
-        <div id="hChart" class="bar-chart" role="img" aria-label="2026년 12월부터 2027년 12월까지 월별 출석률 막대 그래프"></div>
+        <div id="hChart" class="bar-chart" role="img" aria-label="2026년 12월부터 2027년 11월까지 월별 출석률 막대 그래프"></div>
         <ul id="hList" class="roster"></ul>
       </div>
     </div>
@@ -153,12 +153,12 @@
     </div>
   </dialog>
 
-  <script src="js/data/seats.js?v=40"></script>
-  <script src="js/data/members.js?v=40"></script>
-  <script src="js/config.js?v=40"></script>
-  <script src="js/select.js?v=40"></script>
-  <script src="js/attendance.js?v=40"></script>
-  <script src="js/app.js?v=40"></script>
-  <script src="js/pwa.js?v=40"></script>
+  <script src="js/data/seats.js?v=41"></script>
+  <script src="js/data/members.js?v=41"></script>
+  <script src="js/config.js?v=41"></script>
+  <script src="js/select.js?v=41"></script>
+  <script src="js/attendance.js?v=41"></script>
+  <script src="js/app.js?v=41"></script>
+  <script src="js/pwa.js?v=41"></script>
 </body>
 </html>

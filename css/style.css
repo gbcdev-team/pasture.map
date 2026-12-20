@@ -320,7 +320,8 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 24px 56px 0 24px; /* 오른쪽은 닫기 버튼 자리 */
+  min-height: 56px; /* 내용(뱃지·뒤로 버튼 유무)과 상관없이 세로 중심을 28px로 고정해 닫기 버튼과 같은 줄에 맞춘다 */
+  padding: 0 56px 0 24px; /* 오른쪽은 닫기 버튼 자리 */
 }
 .popup-head h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; line-height: 1; outline: none; }
 .close {
@@ -452,8 +453,8 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
     border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0;
   }
   dialog[open] { animation: sheet-up .2s ease-out; }
-  .popup-head { padding: 20px 56px 0 16px; }
-  .close { width: 40px; height: 40px; top: 10px; right: 10px; }
+  .popup-head { padding: 0 56px 0 16px; }
+  .close { width: 40px; height: 40px; top: 8px; right: 10px; }
   .popup-body {
     max-height: 65dvh;
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
@@ -461,10 +462,25 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 
-/* 명단 팝업: 목원 행을 눌러 1년 출석 히스토리 보기 (admin·목자) */
+/* 명단 팝업: 목원 행을 눌러 연간 출석 히스토리 보기 (admin·목자) */
 .roster li.clickable { cursor: pointer; }
 .roster li.clickable:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: calc(var(--radius) - 2px); }
-.hist-back { height: 40px; margin-bottom: 8px; padding: 0 12px 0 8px; gap: 4px; }
+/* 목록으로 돌아가기: 팝업 제목 왼쪽의 아이콘 전용 ghost 버튼 (히스토리 화면에서만 보인다). 왼쪽 여백을 당겨 화살표가 제목 왼쪽 선에 맞는다 */
+.hist-back {
+  flex-shrink: 0;
+  height: 36px;
+  width: 36px;
+  margin: 0 0 0 -10px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+.hist-back svg { width: 20px; height: 20px; transition: transform .15s; }
+.hist-back:active { background: var(--accent); color: var(--accent-foreground); }
+.hist-back:active svg { transform: translateX(-2px); }
 .hist-name { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.025em; }
 /* 월별 출석률 막대 그래프: 가로 스크롤 없이 12칸을 균등 분할 */
 .bar-chart { display: flex; gap: 4px; margin: 8px 0 16px; }

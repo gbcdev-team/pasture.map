@@ -123,7 +123,7 @@ function openPopup(seat) {
     name.className = "name";
     name.textContent = maskName(m["목원"]);
     li.append(num, name);
-    if (staff) { // admin·목자: 누르면 1년 출석 히스토리
+    if (staff) { // admin·목자: 누르면 연간 출석 히스토리
       const open = () => showMemberHistory(seat, name.textContent);
       li.className += " clickable";
       li.tabIndex = 0;
