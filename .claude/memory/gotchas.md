@@ -12,3 +12,6 @@
 - **iOS 키보드가 하단 팝오버를 가림:** 키보드가 떠도 layout viewport는 그대로고 `visualViewport`만 줄어든다. 검색창 있는 팝오버는 `visualViewport` 기준으로 위치를 잡고 resize·scroll마다 다시 계산한다. `window resize`에 닫기를 걸면 Android에서 키보드가 뜰 때 닫힌다.
 - **`<dialog>` 안 팝오버:** `body`에 붙이면 top layer 뒤에 가려진다. 같은 `dialog` 안에 `position: fixed`로 둔다.
 - **MutationObserver는 비동기:** 옵션을 바꾼 직후 같은 틱에서 커스텀 선택창 글자를 읽으면 비어 있다(테스트할 때 헷갈림).
+- **SQL Editor의 `Success. No rows returned`는 성공도 0행도 같다:** join이 비면 에러 없이 0행이 insert된다(세션 없는 날짜에 출석 insert 했을 때). 쓰기 SQL 끝에 `returning`을 붙여 실제 반영 행을 눈으로 확인한다.
+- **macOS `sed -i`:** 백업 확장자 인자가 필요해 GNU 문법(`sed -i 's/…/'`)이 "invalid command code"로 실패한다. 파일 수정은 Edit 도구나 Python 치환을 쓴다.
+- **절대 위치 닫기 버튼과 제목줄 정렬:** 제목줄 높이가 내용(뱃지·뒤로 버튼 유무)에 따라 달라지면 `top` 고정인 `X`와 어긋난다. 제목줄에 `min-height`를 주고 `align-items: center`로 중심을 고정한다.

@@ -35,3 +35,9 @@
 - 적용 상태: `attendance.sql`·`session-day.sql`은 사용자가 SQL Editor에서 실행했다(attendance는 이후 수정돼 재실행이 필요했고 멱등). `mask-hardening.sql` 실행 여부는 확인하지 못했다.
 - 사용자는 테스트 출석·세션 데이터를 SQL Editor에서 직접 전부 삭제했다(2026-12-19). MCP는 read_only라 Claude가 못 지운다. 이후 기록은 실제 예배 데이터다.
 - 목자 로그인은 SMTP 연결과 `leader` 행(`seat_ids`)이 필요하다. 허용 이메일 추가도 대시보드 Users + `pasture_map_access` SQL을 사용자가 직접 한다.
+
+## 출석 수동 보정 (2026-12-20)
+- 사용자가 지난 예배 날짜의 출석을 고쳐 달라고 해서, Claude가 SQL만 써 주고 **사용자가 SQL Editor에서 직접 실행**했다(MCP는 read_only). B09 목원 일부(두 날짜, 날짜별 3~4명)를 넣었다.
+- 출석 날짜는 출석 행이 아니라 **세션의 `created_at`(한국시간)** 에서 나온다. 그날 QR을 안 만들었으면 세션부터 만들어야 한다. 보정용 세션은 `label='출석 보정'`, `created_by='manual'`, `seat_id='B09'`(목장 전용), `expires_at`은 과거로 둬서 QR이 다시 열리지 않게 했다.
+- 날짜를 잘못 넣어(12/5 → 12/6) 그 보정 세션의 `created_at`만 `update`로 옮겼다. 출석 행은 `session_id`로 묶여 있어 지우고 다시 넣을 필요가 없었다(`checked_at`만 맞춤).
+- 이후 같은 보정을 할 때: 대상 마스킹 이름의 좌석ID 확인 → 그날 적용되는 세션 확인 → 없으면 보정 세션 생성 → `on conflict do nothing returning`으로 insert → 확인 select. 이름은 마스킹 값(`X*Y`)만 쓰고 메모리·커밋에는 적지 않는다.
