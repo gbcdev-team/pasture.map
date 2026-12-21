@@ -415,6 +415,21 @@ const EDIT_MSG = {
   unknown_member: "명단에서 찾지 못했습니다.",
 };
 
+// 선택한 예배와 같은 날, 그 목장에 적용되는 세션 id들. 출석 히스토리가 날짜 단위라 보기·취소도 날짜 단위로 맞춘다.
+async function daySessionIds(seatId) {
+  const created = attSession.selectedOptions[0]?.dataset.created;
+  if (!created) return [attSession.value];
+  const start = new Date(created);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const { data, error } = await sb.from("pasture_map_sessions").select("id, seat_id")
+    .gte("created_at", start.toISOString()).lt("created_at", end.toISOString());
+  if (error || !data) return [attSession.value];
+  const ids = data.filter(x => !x.seat_id || x.seat_id === seatId).map(x => x.id);
+  return ids.includes(attSession.value) ? ids : [attSession.value, ...ids];
+}
+
 function setAttMsg(text, tone = "") {
   attMsg.hidden = !text;
   attMsg.textContent = text;
@@ -430,16 +445,21 @@ async function applyAttEdit() {
   const edit = attPending;
   if (!edit) return;
   attEditOk.disabled = true;
-  const { data, error } = await sb.rpc("pasture_map_set_attendance", {
-    p_session: attSession.value, p_seat: edit.seatId, p_member: edit.masked, p_present: !edit.present,
+  const call = session => sb.rpc("pasture_map_set_attendance", {
+    p_session: session, p_seat: edit.seatId, p_member: edit.masked, p_present: !edit.present,
   });
+  const targets = edit.present ? await daySessionIds(edit.seatId) : [attSession.value];
+  const results = await Promise.all(targets.map(call));
   attEditOk.disabled = false;
   closeAttEdit();
-  if (error) {
-    setAttMsg(`출석을 고치지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
+  const failed = results.find(r => r.error);
+  if (failed) {
+    setAttMsg(`출석을 고치지 못했습니다 (오류 ${failed.error.code ?? "알 수 없음"})`, "error");
     return;
   }
-  setAttMsg(EDIT_MSG[data] ?? "처리하지 못했습니다.", data === "ok" ? "ok" : "warn");
+  const codes = results.map(r => r.data);
+  const code = codes.includes("ok") ? "ok" : codes[0];
+  setAttMsg(EDIT_MSG[code] ?? "처리하지 못했습니다.", code === "ok" ? "ok" : "warn");
   await renderAttendance();
 }
 attEditOk.addEventListener("click", applyAttEdit);
@@ -452,8 +472,9 @@ async function renderAttendance() {
   closeAttEdit();
   const seat = SEATS.find(s => s.id === attSeat.value);
   if (!attSession.value || !seat) return;
+  const sessionIds = await daySessionIds(seat.id);
   const { data, error } = await sb.from("pasture_map_attendance").select("member_masked")
-    .eq("session_id", attSession.value).eq("seat_id", seat.id);
+    .in("session_id", sessionIds).eq("seat_id", seat.id);
   if (error) {
     attCount.textContent = `출석 기록을 불러오지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`;
     return;
@@ -478,7 +499,7 @@ async function renderAttendance() {
     const ask = () => {
       const isPresent = present.has(masked);
       attPending = { seatId: seat.id, masked, present: isPresent };
-      attEditText.textContent = isPresent ? `${masked} 님의 출석을 취소할까요?` : `${masked} 님을 출석으로 처리할까요?`;
+      attEditText.textContent = isPresent ? `${masked} 님의 이날 출석을 모두 취소할까요?` : `${masked} 님을 출석으로 처리할까요?`;
       attEditOk.textContent = isPresent ? "출석 취소" : "출석 처리";
       attEdit.hidden = false;
       attEdit.scrollIntoView({ block: "nearest" });
@@ -512,6 +533,7 @@ attBtn.addEventListener("click", async () => {
     // 날짜 라벨(YYYY-MM-DD)이면 요일을 덧붙인다. 그 밖의 라벨(예: 출석 보정)은 그대로 둔다
     const isDate = /^\d{4}-\d{2}-\d{2}$/.test(s.label);
     const weekday = isDate ? ` (${new Date(`${s.label}T00:00:00`).toLocaleDateString("ko-KR", { weekday: "short" })})` : "";
+    opt.dataset.created = s.created_at;
     opt.textContent = `${s.label || "예배"}${weekday} ${timeText(new Date(s.created_at))}`;
     return opt;
   }));
