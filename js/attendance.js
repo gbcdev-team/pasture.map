@@ -396,10 +396,57 @@ const attSeat = document.getElementById("attSeat");
 enhanceSelect(attSeat);
 const attCount = document.getElementById("attCount");
 const attList = document.getElementById("attList");
+const attMsg = document.getElementById("attMsg");
+const attEdit = document.getElementById("attEdit");
+const attEditText = document.getElementById("attEditText");
+const attEditOk = document.getElementById("attEditOk");
+const attEditNo = document.getElementById("attEditNo");
+const attHint = document.getElementById("attHint");
+let attPending = null; // 누른 목원 { seatId, masked, present }: 확인 칸에서 취소·처리를 기다린다
+
+const EDIT_MSG = {
+  ok: "출석을 고쳤습니다.",
+  dup: "이미 출석으로 기록되어 있습니다.",
+  none: "취소할 출석 기록이 없습니다.",
+  wrong_seat: "이 예배는 해당 목장에 적용되지 않습니다.",
+  unknown_member: "명단에서 찾지 못했습니다.",
+};
+
+function setAttMsg(text, tone = "") {
+  attMsg.hidden = !text;
+  attMsg.textContent = text;
+  attMsg.className = `ck-msg ${tone}`.trim();
+}
+function closeAttEdit() {
+  attPending = null;
+  attEdit.hidden = true;
+}
+
+// 출석 기록 수정(admin·목자): 서버 함수가 담당 목장인지 다시 확인한다
+async function applyAttEdit() {
+  const edit = attPending;
+  if (!edit) return;
+  attEditOk.disabled = true;
+  const { data, error } = await sb.rpc("pasture_map_set_attendance", {
+    p_session: attSession.value, p_seat: edit.seatId, p_member: edit.masked, p_present: !edit.present,
+  });
+  attEditOk.disabled = false;
+  closeAttEdit();
+  if (error) {
+    setAttMsg(`출석을 고치지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
+    return;
+  }
+  setAttMsg(EDIT_MSG[data] ?? "처리하지 못했습니다.", data === "ok" ? "ok" : "warn");
+  await renderAttendance();
+}
+attEditOk.addEventListener("click", applyAttEdit);
+attEditNo.addEventListener("click", closeAttEdit);
 
 async function renderAttendance() {
   attList.replaceChildren();
   attCount.textContent = "";
+  attHint.hidden = true;
+  closeAttEdit();
   const seat = SEATS.find(s => s.id === attSeat.value);
   if (!attSession.value || !seat) return;
   const { data, error } = await sb.from("pasture_map_attendance").select("member_masked")
@@ -425,8 +472,24 @@ async function renderAttendance() {
     state.className = present.has(masked) ? "note present" : "note";
     state.textContent = present.has(masked) ? "출석" : "미출석";
     li.append(num, name, state);
+    const ask = () => {
+      const isPresent = present.has(masked);
+      attPending = { seatId: seat.id, masked, present: isPresent };
+      attEditText.textContent = isPresent ? `${masked} 님의 출석을 취소할까요?` : `${masked} 님을 출석으로 처리할까요?`;
+      attEditOk.textContent = isPresent ? "출석 취소" : "출석 처리";
+      attEdit.hidden = false;
+      attEdit.scrollIntoView({ block: "nearest" });
+    };
+    li.className = "clickable";
+    li.tabIndex = 0;
+    li.setAttribute("role", "button");
+    li.addEventListener("click", ask);
+    li.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ask(); }
+    });
     attList.appendChild(li);
   });
+  attHint.hidden = !list.length;
 }
 
 attBtn.addEventListener("click", async () => {
@@ -448,8 +511,9 @@ attBtn.addEventListener("click", async () => {
   }));
   const seats = sortedSeats().filter(s => role === "admin" || mySeats.includes(s.id));
   attSeat.replaceChildren(...seats.map(seatOption));
+  setAttMsg("");
   attDlg.showModal();
   renderAttendance();
 });
-attSession.addEventListener("change", renderAttendance);
-attSeat.addEventListener("change", renderAttendance);
+attSession.addEventListener("change", () => { setAttMsg(""); renderAttendance(); });
+attSeat.addEventListener("change", () => { setAttMsg(""); renderAttendance(); });
