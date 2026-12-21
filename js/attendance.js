@@ -284,7 +284,8 @@ function buildHistory(sessions, attendance, seatId) {
     const day = sessionDay.get(a.session_id);
     if (day) days.set(day, true);
   }
-  const list = [...days].map(([date, present]) => ({ date, present })).sort((a, b) => b.date.localeCompare(a.date));
+  const list = [...days].filter(([date]) => new Date(`${date}T00:00:00`).getDay() !== 1) // 월요일은 목록·집계에서 뺀다
+    .map(([date, present]) => ({ date, present })).sort((a, b) => b.date.localeCompare(a.date));
   return { days: list, present: list.filter(d => d.present).length, total: list.length };
 }
 
