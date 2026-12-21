@@ -163,6 +163,8 @@ const ckSeat = document.getElementById("ckSeat");
 enhanceSelect(ckSeat);
 const ckList = document.getElementById("ckList");
 const ckMsg = document.getElementById("ckMsg");
+const ckDone = document.getElementById("ckDone");
+ckDone.addEventListener("click", () => checkinDlg.close());
 // 토큰은 로드 즉시 읽고 주소창에서 지운다 (이후 비동기 초기화 동안 주소에 남지 않게)
 const checkinParams = new URLSearchParams(location.search);
 const checkinToken = checkinParams.get(CHECKIN_PARAM);
@@ -173,6 +175,7 @@ if (checkinToken) history.replaceState(null, "", location.pathname);
 function setCkMsg(text, tone = "") {
   ckMsg.textContent = text;
   ckMsg.className = `ck-msg ${tone}`.trim();
+  ckDone.hidden = tone !== "ok" && tone !== "warn"; // 출석(또는 이미 출석)이 끝나면 확인 버튼으로 화면을 닫는다
   ckMsg.scrollIntoView({ block: "nearest" });
 }
 
