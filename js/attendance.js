@@ -370,13 +370,97 @@ function dayLabel(key) {
   return `${year}${date.getMonth() + 1}월 ${date.getDate()}일 (${weekday})`;
 }
 
+// --- admin·목자: 목장 전체 목원 출석률 가로 막대 그래프 ---
+const pRate = document.getElementById("pRate");
+const pRateView = document.getElementById("pRateView");
+const rSummary = document.getElementById("rSummary");
+const rList = document.getElementById("rList");
+let rateTarget = null; // { seat, names } — 지금 열린 명단 팝업의 목장과 마스킹된 목원 이름
+
+// openPopup이 호출: staff가 아니면 null을 넘겨 버튼을 숨긴다
+function setRateTarget(target) {
+  rateTarget = target;
+  pRate.hidden = !target;
+}
+
+async function showRateChart() {
+  if (!rateTarget) return;
+  const { seat, names } = rateTarget;
+  const req = ++historyReq;
+  pCount.hidden = true;
+  pList.hidden = true;
+  pRate.hidden = true;
+  pHistory.hidden = true;
+  pRateView.hidden = false;
+  hBack.hidden = false;
+  rSummary.textContent = "불러오는 중…";
+  rList.replaceChildren();
+  const since = new Date(TERM_START.year, TERM_START.month, 1);
+  const until = new Date(TERM_START.year, TERM_START.month + TERM_MONTHS, 1);
+  const [sess, att] = await Promise.all([
+    sb.from("pasture_map_sessions").select("id, seat_id, created_at")
+      .gte("created_at", since.toISOString()).lt("created_at", until.toISOString()),
+    sb.from("pasture_map_attendance").select("session_id, member_masked").eq("seat_id", seat.id)
+      .gte("checked_at", since.toISOString()).lt("checked_at", until.toISOString()),
+  ]);
+  if (req !== historyReq) return;
+  const error = sess.error || att.error;
+  if (error) {
+    rSummary.textContent = `출석 기록을 불러오지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`;
+    return;
+  }
+  const rows = [...new Set(names)].map(masked => {
+    const { present, total } = buildHistory(sess.data, att.data.filter(a => a.member_masked === masked), seat.id);
+    return { masked, present, total, rate: total ? present / total : 0 };
+  }).sort((a, b) => b.rate - a.rate);
+  const total = rows[0]?.total ?? 0;
+  if (!total) {
+    rSummary.textContent = `${TERM_LABEL} 출석 QR이 열린 기록이 없습니다.`;
+    return;
+  }
+  const avg = Math.round((rows.reduce((sum, r) => sum + r.rate, 0) / rows.length) * 100);
+  rSummary.textContent = `${TERM_LABEL} · 목장 평균 ${avg}% (QR ${total}회)`;
+  rList.replaceChildren(...rows.map((r, i) => {
+    const pct = Math.round(r.rate * 100);
+    const li = document.createElement("li");
+    li.className = "rate-row clickable";
+    li.tabIndex = 0;
+    li.setAttribute("role", "button");
+    const open = () => showMemberHistory(seat, r.masked);
+    li.addEventListener("click", open);
+    li.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+    });
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = r.masked;
+    const track = document.createElement("div");
+    track.className = "rate-track";
+    track.setAttribute("role", "img");
+    track.setAttribute("aria-label", `${r.masked} 출석 ${r.present}/${r.total}회 ${pct}%`);
+    const bar = document.createElement("div");
+    bar.className = r.rate < 0.5 ? "rate-bar low" : "rate-bar";
+    bar.style.width = `${pct}%`;
+    bar.style.setProperty("--i", i);
+    track.append(bar);
+    const val = document.createElement("span");
+    val.className = "rate-val";
+    val.textContent = `${pct}% · ${r.present}/${r.total}`;
+    li.append(name, track, val);
+    return li;
+  }));
+}
+pRate.addEventListener("click", showRateChart);
+
 // 팝업을 열 때마다 목록 화면으로 되돌린다
 function resetPopupView() {
   historyReq++;
   pHistory.hidden = true;
+  pRateView.hidden = true;
   hBack.hidden = true;
   pCount.hidden = false;
   pList.hidden = false;
+  pRate.hidden = !rateTarget;
 }
 hBack.addEventListener("click", resetPopupView);
 
@@ -384,6 +468,8 @@ async function showMemberHistory(seat, masked) {
   const req = ++historyReq;
   pCount.hidden = true;
   pList.hidden = true;
+  pRate.hidden = true;
+  pRateView.hidden = true;
   pHistory.hidden = false;
   hBack.hidden = false;
   hName.textContent = masked; // 목장 이름은 팝업 제목에 이미 있다

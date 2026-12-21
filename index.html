@@ -20,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=53">
+  <link rel="stylesheet" href="css/style.css?v=55">
 </head>
 <body>
   <header>
@@ -82,8 +82,16 @@
       <button class="close" type="button" aria-label="닫기"><i data-lucide="x"></i></button>
     </div>
     <div class="popup-body">
-      <p id="pCount" class="count"></p>
+      <div class="count-row">
+        <p id="pCount" class="count"></p>
+        <button id="pRate" class="btn rate-btn" type="button" hidden><i data-lucide="bar-chart-3"></i>출석률 보기</button>
+      </div>
       <ul id="pList" class="roster"></ul>
+      <!-- 목장 전체 목원 출석률 (admin·목자) -->
+      <div id="pRateView" hidden>
+        <p id="rSummary" class="count" aria-live="polite"></p>
+        <ul id="rList" class="rate-list"></ul>
+      </div>
       <!-- 목원 연간 출석 히스토리 (admin·목자) -->
       <div id="pHistory" hidden>
         <p id="hName" class="hist-name"></p>
@@ -170,12 +178,12 @@
     </div>
   </dialog>
 
-  <script src="js/data/seats.js?v=53"></script>
-  <script src="js/data/members.js?v=53"></script>
-  <script src="js/config.js?v=53"></script>
-  <script src="js/select.js?v=53"></script>
-  <script src="js/attendance.js?v=53"></script>
-  <script src="js/app.js?v=53"></script>
-  <script src="js/pwa.js?v=53"></script>
+  <script src="js/data/seats.js?v=55"></script>
+  <script src="js/data/members.js?v=55"></script>
+  <script src="js/config.js?v=55"></script>
+  <script src="js/select.js?v=55"></script>
+  <script src="js/attendance.js?v=55"></script>
+  <script src="js/app.js?v=55"></script>
+  <script src="js/pwa.js?v=55"></script>
 </body>
 </html>

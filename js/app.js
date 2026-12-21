@@ -105,8 +105,9 @@ function openPopup(seat) {
 
   const ul = document.getElementById("pList");
   ul.replaceChildren();
-  resetPopupView();
   const staff = role === "admin" || role === "leader";
+  setRateTarget(staff && list.length ? { seat, names: list.map(m => maskName(m["목원"])) } : null);
+  resetPopupView();
   if (!list.length) {
     const li = document.createElement("li");
     li.className = "empty";

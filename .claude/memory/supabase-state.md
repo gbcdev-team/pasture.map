@@ -1,4 +1,4 @@
-# Supabase 상태 (코드에 안 보이는 부분, 2026-12-19 기준)
+# Supabase 상태 (코드에 안 보이는 부분, 2026-12-21 기준)
 
 ## 결정
 - **명단 공개 읽기** (2026-12-07 사용자 결정, 범위: 비고까지 전부 공개). 로그인 안 한 사람도 admin이 올린 최신 명단을 본다.
@@ -41,3 +41,9 @@
 - 출석 날짜는 출석 행이 아니라 **세션의 `created_at`(한국시간)** 에서 나온다. 그날 QR을 안 만들었으면 세션부터 만들어야 한다. 보정용 세션은 `label='출석 보정'`, `created_by='manual'`, `seat_id='B09'`(목장 전용), `expires_at`은 과거로 둬서 QR이 다시 열리지 않게 했다.
 - 날짜를 잘못 넣어(12/5 → 12/6) 그 보정 세션의 `created_at`만 `update`로 옮겼다. 출석 행은 `session_id`로 묶여 있어 지우고 다시 넣을 필요가 없었다(`checked_at`만 맞춤).
 - 이후 같은 보정을 할 때: 대상 마스킹 이름의 좌석ID 확인 → 그날 적용되는 세션 확인 → 없으면 보정 세션 생성 → `on conflict do nothing returning`으로 insert → 확인 select. 이름은 마스킹 값(`X*Y`)만 쓰고 메모리·커밋에는 적지 않는다.
+
+## 2026-12-21 추가 SQL (사용자 실행 여부 **미확인**)
+- `migrations/2026-12-21-attendance-edit.sql`: `pasture_map_set_attendance()` — admin 전체·목자 자기 `seat_ids`만 출석 취소·추가. 테이블 직접 쓰기 권한은 여전히 없다. 실행 전에는 '출석 보기'에서 누르면 오류 코드만 뜬다. 개인정보 규칙(`privacy.md`)에 이 예외를 사용자 결정으로 적어 두었다.
+- `migrations/2026-12-21-one-qr-per-day.sql`: `start_session`에 목자 하루 1회 검사(`PM001`). 실행 전에는 제한이 안 걸린다.
+- 월요일 테스트 세션·출석 삭제는 사용자가 SQL Editor에서 직접 해야 한다고 SQL(미리보기 select → `delete from pasture_map_sessions where dow=1`, 한국시간, 출석은 cascade)만 건넸다. 실행했는지는 모른다.
+- QR 토큰은 DB에서 다시 읽을 수 없어서, 목자가 QR을 만든 뒤 새로고침·종료하면 그날은 다시 못 만든다 → admin이 대신 만들거나 만든 직후 이미지로 저장해 둔다.
