@@ -62,7 +62,8 @@ const qrCount = document.getElementById("qrCount");
 const qrUntil = document.getElementById("qrUntil");
 const qrStart = document.getElementById("qrStart");
 const qrEnd = document.getElementById("qrEnd");
-let qrSession = null; // { id, url, expires } — 토큰은 메모리에만 둔다
+const qrSave = document.getElementById("qrSave");
+let qrSession = null; // { id, url, expires, seatId } — 토큰은 메모리에만 둔다
 let qrTimer = null;
 
 function drawQr(canvas, text) {
@@ -88,6 +89,8 @@ function showQr() {
   const live = qrSession && qrSession.expires > new Date();
   qrCanvas.hidden = !live;
   qrEnd.hidden = !live;
+  qrSave.hidden = !live;
+  qrStart.hidden = !!live; // 진행 중인 QR이 있으면 새로 만들지 않고 저장·종료만 보인다
   qrStats.hidden = !live;
   qrMeta.hidden = !!live; // 진행 중에는 상단 통계 칸이 상태를 보여준다
   qrSeat.disabled = live; // 진행 중인 QR의 목장은 바꾸지 못한다 (끝낸 뒤 새로 만든다)
@@ -132,6 +135,10 @@ qrStart.addEventListener("click", async () => {
   const minutes = Math.max(5, Math.ceil((endOfDay - Date.now()) / 60000));
   const { data, error } = await sb.rpc("pasture_map_start_session", { p_minutes: minutes, p_label: label, p_seat: seatId || null });
   qrStart.disabled = false;
+  if (error?.code === "PM001") { // 목자는 목장당 하루 한 번만 만들 수 있다 (서버가 검사)
+    qrMeta.textContent = "오늘은 이미 출석 QR을 만들었습니다. 하루에 한 번만 만들 수 있습니다.";
+    return;
+  }
   if (error || !data?.length) {
     qrMeta.textContent = `QR을 만들지 못했습니다 (오류 ${error?.code ?? "알 수 없음"})`;
     return;
@@ -142,9 +149,33 @@ qrStart.addEventListener("click", async () => {
     id: s.session_id,
     url: `${location.origin}${location.pathname}?${CHECKIN_PARAM}=${s.token}${seatQuery}`,
     expires: new Date(s.expires_at),
+    seatId: seatId || "all",
   };
   showQr();
   updateQrMeta();
+});
+
+// 화면의 QR을 PNG로 저장한다. 휴대폰은 공유 시트('이미지 저장'), 컴퓨터는 바로 내려받기
+qrSave.addEventListener("click", () => {
+  if (!qrSession) return;
+  qrCanvas.toBlob(async blob => {
+    if (!blob) return;
+    const name = `attendance-qr-${qrSession.seatId}-${new Date().toLocaleDateString("sv-SE")}.png`;
+    const file = new File([blob], name, { type: "image/png" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return; // 사용자가 공유 시트를 닫음
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, "image/png");
 });
 
 qrEnd.addEventListener("click", async () => {

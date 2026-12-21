@@ -58,6 +58,7 @@ Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(�
 - **적용**: `schema.sql` 다음에 [`migrations/2026-12-19-attendance.sql`](migrations/2026-12-19-attendance.sql)을 SQL Editor에서 실행하고, 이어서 [`mask-hardening.sql`](migrations/2026-12-19-mask-hardening.sql)·[`session-day.sql`](migrations/2026-12-19-session-day.sql)(최대 유효 24시간)을 실행한다(1글자 이름을 `*`로 바꾸고 제약을 `*` 포함으로 통일, 종료 실패 시 오류).
 - **흐름**: admin·목자 '출석 QR' → 대상 목장 선택(목자는 담당 목장만, admin은 '전체 목장'도 가능) → '새 QR 만들기'(만든 시점부터 당일 자정까지 유효, `pasture_map_start_session`, 서버 최대 24시간) → 목원이 QR로 `?checkin=토큰&seat=좌석ID` 진입 → 목장 고정 상태에서 마스킹 이름 선택 → `pasture_map_check_in` 호출. 같은 사람은 한 번만 기록되고(`dup`), 만료·잘못된 토큰·다른 목장 QR(`wrong_seat`)은 거부된다. 목자는 자기가 만든 세션만 종료할 수 있다.
 - **출석 수정**: 목원이 다른 목원 이름을 잘못 눌렀을 때 '출석 보기'에서 목원을 눌러 취소·추가한다. [`migrations/2026-12-21-attendance-edit.sql`](migrations/2026-12-21-attendance-edit.sql)을 실행하면 `pasture_map_set_attendance()`(admin 전체, 목자 담당 목장만)가 생긴다.
+- **하루 한 번**: [`migrations/2026-12-21-one-qr-per-day.sql`](migrations/2026-12-21-one-qr-per-day.sql)을 실행하면 목자는 자기 목장 QR을 하루(한국 시간)에 한 번만 만들 수 있다(오류 코드 `PM001`). admin은 제한이 없다.
 - **재적용**: 이미 이전 버전을 적용했어도 이 파일을 다시 실행하면 `seat_id`·`created_by` 열과 새 함수 시그니처가 반영된다.
 - **권한**: `anon`은 `check_in` 실행만 가능하다. 출석·세션 테이블은 직접 읽기·쓰기가 막혀 있고(세션 `token` 열은 읽을 수도 없다), 열람은 로그인한 admin(전체)·leader(담당 목장)만 한다.
 - **목자(leader) 등록**: Users에 추가한 뒤 SQL Editor에서 담당 좌석ID와 함께 넣는다. 목자 로그인은 SMTP 연결이 필요하다.
