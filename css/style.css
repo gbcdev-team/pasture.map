@@ -403,6 +403,11 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
   image-rendering: pixelated;
 }
 .qr-canvas[hidden] { display: none; }
+.qr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.qr-stats[hidden] { display: none; }
+.qr-stat { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary); }
+.qr-stat span { font-size: 12px; color: var(--muted-foreground); }
+.qr-stat strong { font-size: 18px; font-weight: 600; line-height: 1.2; }
 .roster.pick li { padding: 4px 0; }
 .login-form .pick-btn { width: 100%; height: 44px; margin-top: 0; justify-content: flex-start; font-size: 16px; }
 .login-form .pick-btn.done { background: var(--primary); color: var(--primary-foreground); }

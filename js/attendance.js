@@ -57,6 +57,9 @@ const qrSeat = document.getElementById("qrSeat");
 enhanceSelect(qrSeat);
 const qrCanvas = document.getElementById("qrCanvas");
 const qrMeta = document.getElementById("qrMeta");
+const qrStats = document.getElementById("qrStats");
+const qrCount = document.getElementById("qrCount");
+const qrUntil = document.getElementById("qrUntil");
 const qrStart = document.getElementById("qrStart");
 const qrEnd = document.getElementById("qrEnd");
 let qrSession = null; // { id, url, expires } — 토큰은 메모리에만 둔다
@@ -85,6 +88,8 @@ function showQr() {
   const live = qrSession && qrSession.expires > new Date();
   qrCanvas.hidden = !live;
   qrEnd.hidden = !live;
+  qrStats.hidden = !live;
+  qrMeta.hidden = !!live; // 진행 중에는 상단 통계 칸이 상태를 보여준다
   qrSeat.disabled = live; // 진행 중인 QR의 목장은 바꾸지 못한다 (끝낸 뒤 새로 만든다)
   if (live) drawQr(qrCanvas, qrSession.url);
 }
@@ -99,7 +104,9 @@ async function updateQrMeta() {
   }
   const { count } = await sb.from("pasture_map_attendance")
     .select("id", { count: "exact", head: true }).eq("session_id", qrSession.id);
-  qrMeta.textContent = `${timeText(qrSession.expires)}까지 유효 · 출석 ${count ?? 0}명`;
+  qrCount.textContent = `${count ?? 0}명`;
+  const e = qrSession.expires;
+  qrUntil.textContent = e.getHours() === 0 && e.getMinutes() === 0 ? "오늘 자정까지" : `${timeText(e)}까지`;
 }
 
 function openQrDialog() {
