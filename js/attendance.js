@@ -509,7 +509,10 @@ attBtn.addEventListener("click", async () => {
   attSession.replaceChildren(...data.map(s => {
     const opt = document.createElement("option");
     opt.value = s.id;
-    opt.textContent = `${s.label || "예배"} ${timeText(new Date(s.created_at))}`;
+    // 날짜 라벨(YYYY-MM-DD)이면 요일을 덧붙인다. 그 밖의 라벨(예: 출석 보정)은 그대로 둔다
+    const isDate = /^\d{4}-\d{2}-\d{2}$/.test(s.label);
+    const weekday = isDate ? ` (${new Date(`${s.label}T00:00:00`).toLocaleDateString("ko-KR", { weekday: "short" })})` : "";
+    opt.textContent = `${s.label || "예배"}${weekday} ${timeText(new Date(s.created_at))}`;
     return opt;
   }));
   const seats = sortedSeats().filter(s => role === "admin" || mySeats.includes(s.id));
