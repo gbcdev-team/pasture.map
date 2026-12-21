@@ -169,6 +169,13 @@ const checkinToken = checkinParams.get(CHECKIN_PARAM);
 const checkinSeat = checkinParams.get(SEAT_PARAM); // 목장 전용 QR이면 그 목장으로 고정 (검증은 서버가 한다)
 if (checkinToken) history.replaceState(null, "", location.pathname);
 
+// 결과 문구는 맨 위 배너로 보여 준다 (tone: ok | warn | error). 스크롤 중이어도 보이게 맨 위로 올린다.
+function setCkMsg(text, tone = "") {
+  ckMsg.textContent = text;
+  ckMsg.className = `ck-msg ${tone}`.trim();
+  ckMsg.scrollIntoView({ block: "nearest" });
+}
+
 function renderPick() {
   ckList.replaceChildren();
   const seat = SEATS.find(s => s.id === ckSeat.value);
@@ -190,17 +197,17 @@ function renderPick() {
 
 async function checkIn(seatId, masked, btn) {
   if (!sb) {
-    ckMsg.textContent = "서버에 연결되지 않아 출석할 수 없습니다.";
+    setCkMsg("서버에 연결되지 않아 출석할 수 없습니다.", "error");
     return;
   }
   btn.disabled = true;
   const { data, error } = await sb.rpc("pasture_map_check_in", { p_token: checkinToken, p_seat: seatId, p_member: masked });
   btn.disabled = false;
   if (error) {
-    ckMsg.textContent = `출석 처리에 실패했습니다 (오류 ${error.code ?? "알 수 없음"})`;
+    setCkMsg(`출석 처리에 실패했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
     return;
   }
-  ckMsg.textContent = CHECKIN_MSG[data] ?? "처리하지 못했습니다.";
+  setCkMsg(CHECKIN_MSG[data] ?? "처리하지 못했습니다.", data === "ok" ? "ok" : data === "dup" ? "warn" : "error");
   if (data === "ok" || data === "dup") btn.classList.add("done");
 }
 

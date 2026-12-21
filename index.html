@@ -20,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=42">
+  <link rel="stylesheet" href="css/style.css?v=44">
 </head>
 <body>
   <header>
@@ -134,10 +134,10 @@
       <button class="close" type="button" aria-label="닫기"><i data-lucide="x"></i></button>
     </div>
     <div class="popup-body login-form">
+      <p id="ckMsg" class="ck-msg" role="status" aria-live="polite">본인 이름을 눌러 출석하세요.</p>
       <label for="ckSeat">내 목장</label>
       <select id="ckSeat" class="field"></select>
       <ul id="ckList" class="roster pick"></ul>
-      <p id="ckMsg" class="count" aria-live="polite">내 이름을 눌러 출석하세요.</p>
     </div>
   </dialog>
 
@@ -157,12 +157,12 @@
     </div>
   </dialog>
 
-  <script src="js/data/seats.js?v=42"></script>
-  <script src="js/data/members.js?v=42"></script>
-  <script src="js/config.js?v=42"></script>
-  <script src="js/select.js?v=42"></script>
-  <script src="js/attendance.js?v=42"></script>
-  <script src="js/app.js?v=42"></script>
-  <script src="js/pwa.js?v=42"></script>
+  <script src="js/data/seats.js?v=44"></script>
+  <script src="js/data/members.js?v=44"></script>
+  <script src="js/config.js?v=44"></script>
+  <script src="js/select.js?v=44"></script>
+  <script src="js/attendance.js?v=44"></script>
+  <script src="js/app.js?v=44"></script>
+  <script src="js/pwa.js?v=44"></script>
 </body>
 </html>
