@@ -17,6 +17,8 @@ const attBtn = document.getElementById("attBtn");
 const qrDlg = document.getElementById("qrDlg");
 const checkinDlg = document.getElementById("checkinDlg");
 const attDlg = document.getElementById("attDlg");
+const reportBtn = document.getElementById("reportBtn"); // 목장 보고 (report.js가 쓴다)
+const reportDlg = document.getElementById("reportDlg");
 
 const sortedSeats = () => [...SEATS].sort((a, b) => a.id.localeCompare(b.id));
 const seatOption = seat => {
@@ -39,6 +41,7 @@ function applyAttendanceRole() {
   qrBtn.hidden = !staff;
   bookQr.hidden = !staff;
   attBtn.hidden = !staff;
+  reportBtn.hidden = !staff;
   if (!staff) return;
   const all = document.createElement("option");
   all.value = "";
@@ -47,7 +50,7 @@ function applyAttendanceRole() {
   qrSeat.replaceChildren(...(role === "admin" ? [all] : []), ...seats.map(seatOption));
 }
 
-for (const dlg of [qrDlg, checkinDlg, attDlg]) {
+for (const dlg of [qrDlg, checkinDlg, attDlg, reportDlg]) {
   dlg.querySelector(".close").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 }
@@ -533,18 +536,24 @@ const EDIT_MSG = {
   unknown_member: "명단에서 찾지 못했습니다.",
 };
 
-// 선택한 예배와 같은 날, 그 목장에 적용되는 세션 id들. 출석 히스토리가 날짜 단위라 보기·취소도 날짜 단위로 맞춘다.
-async function daySessionIds(seatId) {
-  const created = attSession.selectedOptions[0]?.dataset.created;
-  if (!created) return [attSession.value];
-  const start = new Date(created);
+// 그 날(로컬 자정~다음 자정)에 열린 세션 중 그 목장에 적용되는 세션 id들. 실패하면 error를 담아 돌려준다.
+async function sessionIdsOnDay(day, seatId) {
+  const start = new Date(day);
   start.setHours(0, 0, 0, 0);
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
   const { data, error } = await sb.from("pasture_map_sessions").select("id, seat_id")
     .gte("created_at", start.toISOString()).lt("created_at", end.toISOString());
-  if (error || !data) return [attSession.value];
-  const ids = data.filter(x => !x.seat_id || x.seat_id === seatId).map(x => x.id);
+  if (error || !data) return { ids: [], error: error ?? { code: "알 수 없음" } };
+  return { ids: data.filter(x => !x.seat_id || x.seat_id === seatId).map(x => x.id), error: null };
+}
+
+// 선택한 예배와 같은 날, 그 목장에 적용되는 세션 id들. 출석 히스토리가 날짜 단위라 보기·취소도 날짜 단위로 맞춘다.
+async function daySessionIds(seatId) {
+  const created = attSession.selectedOptions[0]?.dataset.created;
+  if (!created) return [attSession.value];
+  const { ids, error } = await sessionIdsOnDay(new Date(created), seatId);
+  if (error) return [attSession.value];
   return ids.includes(attSession.value) ? ids : [attSession.value, ...ids];
 }
 
@@ -634,7 +643,8 @@ async function renderAttendance() {
   attHint.hidden = !list.length;
 }
 
-attBtn.addEventListener("click", async () => {
+// 예배 목록(select)을 서버에서 다시 채운다. 처음 열 때와 예배를 삭제한 뒤에 쓴다. 실패하면 false
+async function loadAttSessions() {
   const { data, error } = await sb.from("pasture_map_sessions").select("id, label, created_at")
     .order("created_at", { ascending: false }).limit(30);
   if (error) {
@@ -642,8 +652,7 @@ attBtn.addEventListener("click", async () => {
     attSeat.replaceChildren();
     attList.replaceChildren();
     attCount.textContent = `예배 목록을 불러오지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`;
-    attDlg.showModal();
-    return;
+    return false;
   }
   attSession.replaceChildren(...data.map(s => {
     const opt = document.createElement("option");
@@ -655,11 +664,53 @@ attBtn.addEventListener("click", async () => {
     opt.textContent = `${s.label || "예배"}${weekday} ${timeText(new Date(s.created_at))}`;
     return opt;
   }));
+  const prevSeat = attSeat.value;
   const seats = sortedSeats().filter(s => role === "admin" || mySeats.includes(s.id));
   attSeat.replaceChildren(...seats.map(seatOption));
+  if (seats.some(s => s.id === prevSeat)) attSeat.value = prevSeat;
+  return true;
+}
+
+attBtn.addEventListener("click", async () => {
+  closeAttDel();
+  const ok = await loadAttSessions();
   setAttMsg("");
   attDlg.showModal();
-  renderAttendance();
+  if (ok) renderAttendance();
 });
-attSession.addEventListener("change", () => { setAttMsg(""); renderAttendance(); });
+
+// --- 잘못 만든 예배(QR) 삭제: 서버가 권한(admin·만든 목자)과 출석 0건을 다시 확인한다 ---
+const attDelete = document.getElementById("attDelete");
+const attDel = document.getElementById("attDel");
+const attDelOk = document.getElementById("attDelOk");
+const attDelNo = document.getElementById("attDelNo");
+const DEL_MSG = {
+  ok: "예배를 삭제했습니다.",
+  has_attendance: "출석 기록이 있어 삭제할 수 없습니다.",
+  forbidden: "내가 만든 QR만 삭제할 수 있습니다.",
+  invalid: "이미 삭제되었거나 없는 예배입니다.",
+};
+function closeAttDel() {
+  attDel.hidden = true;
+}
+attDelete.addEventListener("click", () => {
+  if (!attSession.value) return;
+  attDel.hidden = false;
+  attDel.scrollIntoView({ block: "nearest" });
+});
+attDelNo.addEventListener("click", closeAttDel);
+attDelOk.addEventListener("click", async () => {
+  attDelOk.disabled = true;
+  const { data, error } = await sb.rpc("pasture_map_delete_session", { p_session: attSession.value });
+  attDelOk.disabled = false;
+  closeAttDel();
+  if (error) {
+    setAttMsg(`삭제하지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
+    return;
+  }
+  const done = data === "ok";
+  if (done && await loadAttSessions()) renderAttendance();
+  setAttMsg(DEL_MSG[data] ?? "처리하지 못했습니다.", done ? "ok" : "warn");
+});
+attSession.addEventListener("change", () => { setAttMsg(""); closeAttDel(); renderAttendance(); });
 attSeat.addEventListener("change", () => { setAttMsg(""); renderAttendance(); });

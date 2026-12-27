@@ -1,0 +1,331 @@
+// 목장 보고: 목자(담당 목장)·admin이 목원별 출석·결석 사유와 목장 전체 기도 제목을 정리해 디모데 앱에 복사한다.
+// 입력은 화면 메모리에만 둔다(서버·저장소 금지). sb·role·mySeats·findRoster·maskName은 app.js 전역이라 함수 안에서만 쓴다.
+// reportBtn·reportDlg 선언은 attendance.js에 있다.
+const REPORT_ITEMS = [
+  { key: "onsite", label: "주일예배 현장" },
+  { key: "online", label: "주일예배 온라인" },
+  { key: "meeting", label: "목장 모임" },
+];
+const REPORT_DIRTY_NOTE = "목장·일자를 바꿔도 이 입력은 이 화면에 남아 있습니다.";
+const REPORT_NEED_KEY_MSG = "목장과 일자를 선택하세요.";
+
+const reportSeat = document.getElementById("reportSeat");
+const reportDate = document.getElementById("reportDate");
+const reportPlace = document.getElementById("reportPlace");
+const reportLoad = document.getElementById("reportLoad");
+const reportMsg = document.getElementById("reportMsg");
+const reportList = document.getElementById("reportList");
+const reportPrayer = document.getElementById("reportPrayer");
+const reportPrayerCopy = document.getElementById("reportPrayerCopy");
+enhanceSelect(reportSeat);
+
+// 목장·일자 키(`좌석ID|YYYY-MM-DD`)별 입력 상태. 페이지가 살아 있는 동안만 유지된다.
+const reportStates = new Map();
+let reportKey = null; // 지금 화면에 보이는 키
+
+const reportKeyOf = (seatId, date) => `${seatId}|${date}`;
+const collapseText = text => text.replace(/\s+/g, " ").trim(); // 줄바꿈을 공백 하나로 접는다
+
+function newMember() {
+  return {
+    status: { onsite: null, online: null, meeting: null }, // "present" | "absent" | null
+    reason: { onsite: "", online: "", meeting: "" },
+    touched: false, // 사용자가 출석 버튼을 한 번이라도 눌렀는지 (QR 자동 채움은 제외)
+  };
+}
+
+function getReportState(seatId, date) {
+  const key = reportKeyOf(seatId, date);
+  if (!reportStates.has(key)) reportStates.set(key, { seatId, date, place: "", prayer: "", members: new Map() });
+  return reportStates.get(key);
+}
+
+function getMember(st, name) {
+  if (!st.members.has(name)) st.members.set(name, newMember());
+  return st.members.get(name);
+}
+
+const currentReportState = () => (reportKey ? reportStates.get(reportKey) : null);
+const seatOfState = st => SEATS.find(s => s.id === st.seatId);
+
+// 원문 목원 이름은 findRoster 결과에서 여기서만 읽고 곧바로 maskName()을 거친다. 다른 곳에서 findRoster 결과를 직접 쓰지 않는다.
+// 같은 마스킹 이름은 한 카드로 합친다
+function rosterNames(seat) {
+  if (!seat) return [];
+  return [...new Set(findRoster(seat).map(m => maskName(m["목원"])))];
+}
+
+// 사용자가 무언가 입력했는지 (QR로 자동 채운 출석은 입력으로 치지 않는다)
+function isDirtyMember(m) {
+  return m.touched || REPORT_ITEMS.some(item => m.reason[item.key].trim() !== "");
+}
+function isDirtyState(st) {
+  return st.place.trim() !== "" || st.prayer.trim() !== "" || [...st.members.values()].some(isDirtyMember);
+}
+const anyReportDirty = () => [...reportStates.values()].some(isDirtyState);
+
+function setReportMsg(text, tone = "") {
+  reportMsg.hidden = !text;
+  reportMsg.textContent = text;
+  reportMsg.className = `ck-msg ${tone}`.trim();
+  if (text) reportMsg.scrollIntoView({ block: "nearest" }); // 목록 아래 버튼을 눌러도 결과가 보이게
+}
+
+// 목장·일자가 없을 때 화면을 비운다 (상태는 키별로 그대로 남는다)
+function clearReportView(msg = "") {
+  reportKey = null;
+  reportPlace.value = "";
+  reportPrayer.value = "";
+  reportPrayer.disabled = true;
+  reportList.replaceChildren();
+  setReportMsg(msg, msg ? "warn" : "");
+}
+
+// 동적으로 만든 복사 버튼 아이콘을 SVG로 바꾼다 (카드를 DOM에 붙인 뒤 부른다)
+const reportIcons = () => {
+  if (window.lucide) lucide.createIcons({ attrs: { width: 16, height: 16, "aria-hidden": "true" } });
+};
+
+// 목원 카드 하나 (이름·항목별 출석 토글·결석 사유)
+function buildCard(st, name) {
+  const m = getMember(st, name);
+  const li = document.createElement("li");
+  li.className = "report-card";
+  li.dataset.name = name; // 토글을 누른 카드만 다시 그리려고 찾는 용도
+  const title = document.createElement("span");
+  title.className = "report-name";
+  title.textContent = name;
+  li.append(title);
+
+  for (const item of REPORT_ITEMS) {
+    const row = document.createElement("div");
+    row.className = "report-row";
+    const label = document.createElement("span");
+    label.className = "report-label";
+    label.textContent = item.label;
+    const group = document.createElement("div");
+    group.className = "report-toggle";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", `${name} ${item.label}`);
+    for (const [value, text] of [["present", "출석"], ["absent", "결석"]]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "report-opt";
+      btn.dataset.item = item.key;
+      btn.dataset.value = value;
+      btn.textContent = text;
+      btn.setAttribute("aria-pressed", String(m.status[item.key] === value));
+      btn.addEventListener("click", () => toggleReportStatus(st, name, item.key, value));
+      group.append(btn);
+    }
+    row.append(label, group);
+    if (m.status[item.key] === "absent") {
+      const reason = document.createElement("input");
+      reason.type = "text";
+      reason.className = "field";
+      reason.placeholder = "결석 사유";
+      reason.setAttribute("aria-label", `${name} ${item.label} 결석 사유`);
+      reason.value = m.reason[item.key];
+      reason.addEventListener("input", () => {
+        m.reason[item.key] = reason.value;
+      });
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn report-copy-one";
+      copyBtn.dataset.copyItem = item.key;
+      copyBtn.setAttribute("aria-label", `${name} ${item.label} 사유 복사`);
+      const icon = document.createElement("i");
+      icon.setAttribute("data-lucide", "copy");
+      copyBtn.append(icon);
+      copyBtn.addEventListener("click", () => copyReason(m, item.key));
+      // 입력칸과 복사 버튼을 한 줄로 묶는다.
+      const wrap = document.createElement("div");
+      wrap.className = "report-reason";
+      wrap.append(reason, copyBtn);
+      row.append(wrap);
+    }
+    li.append(row);
+  }
+
+  return li;
+}
+
+function renderReportList() {
+  const st = currentReportState();
+  reportList.replaceChildren();
+  if (!st) return;
+  const names = rosterNames(seatOfState(st));
+  if (!names.length) reportList.appendChild(emptyItem("등록된 목원이 없습니다."));
+  for (const name of names) reportList.appendChild(buildCard(st, name));
+  reportIcons();
+}
+
+// 같은 버튼을 다시 누르면 해제(null). 사유는 지우지 않고 칸만 숨긴다(다시 결석을 누르면 되살아난다). 카드 하나만 다시 그린다.
+function toggleReportStatus(st, name, itemKey, value) {
+  const m = getMember(st, name);
+  m.status[itemKey] = m.status[itemKey] === value ? null : value;
+  m.touched = true;
+  const card = [...reportList.children].find(li => li.dataset.name === name);
+  if (!card) return;
+  const fresh = buildCard(st, name);
+  card.replaceWith(fresh);
+  reportIcons();
+  fresh.querySelector(`[data-item="${itemKey}"][data-value="${value}"]`)?.focus();
+}
+
+// 클립보드 API가 막히면(권한·비보안 컨텍스트) 임시 textarea를 선택해 execCommand로 복사한다
+async function copyReportText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // 아래 대체 방법으로 넘어간다
+  }
+  // 열린 다이얼로그 안에 붙여야 showModal 상태에서도 선택·복사가 된다. iOS는 선택 범위를 따로 준다.
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  ta.style.fontSize = "16px";
+  reportDlg.append(ta);
+  let ok = false;
+  try {
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  } finally {
+    ta.remove();
+  }
+  return ok;
+}
+
+async function copyAndReport(text) {
+  const ok = await copyReportText(text);
+  setReportMsg(ok ? "복사했습니다." : "복사하지 못했습니다.", ok ? "ok" : "error");
+}
+
+// 목원 한 명·한 항목의 결석 사유 글만 복사한다. 값은 클릭 시점에 읽는다.
+async function copyReason(m, itemKey) {
+  const text = collapseText(m.reason[itemKey]);
+  if (!text) return setReportMsg("복사할 사유가 없습니다.", "warn");
+  await copyAndReport(text);
+}
+
+// 날짜·목장의 QR 출석자를 '주일예배 현장 출석'으로 채운다. 이미 null이 아닌 값(사용자가 정한 값)은 건드리지 않는다.
+async function loadQrAttendance(st, prefix = "") {
+  const shownHere = () => reportKey === reportKeyOf(st.seatId, st.date);
+  const show = (text, tone) => { if (shownHere()) setReportMsg(prefix + text, tone); };
+  if (!sb) return show("서버에 연결되지 않아 QR 출석을 불러올 수 없습니다.", "error");
+
+  reportLoad.disabled = true;
+  const { ids, error } = await sessionIdsOnDay(new Date(`${st.date}T00:00:00`), st.seatId);
+  if (error) {
+    reportLoad.disabled = false;
+    return show(`불러오지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
+  }
+  if (!ids.length) {
+    reportLoad.disabled = false;
+    return show("이 날짜에 QR 출석 기록이 없습니다.", "warn");
+  }
+  const { data, error: attError } = await sb.from("pasture_map_attendance").select("member_masked")
+    .eq("seat_id", st.seatId).in("session_id", ids);
+  reportLoad.disabled = false;
+  if (attError || !data) return show(`불러오지 못했습니다 (오류 ${attError?.code ?? "알 수 없음"})`, "error");
+  if (!data.length) return show("이 날짜에 QR 출석 기록이 없습니다.", "warn");
+
+  const present = new Set(data.map(r => r.member_masked));
+  const filled = [];
+  for (const name of rosterNames(seatOfState(st))) {
+    const m = getMember(st, name);
+    if (present.has(name) && m.status.onsite === null) {
+      m.status.onsite = "present";
+      filled.push(name);
+    }
+  }
+  if (shownHere()) {
+    if (reportList.contains(document.activeElement)) {
+      // 입력·포커스 중인 목록은 다시 그리지 않고, QR로 바뀐 카드만 새로 만든다 (입력 중인 카드는 다음 렌더에 반영)
+      for (const name of filled) {
+        const card = [...reportList.children].find(li => li.dataset.name === name);
+        if (card && !card.contains(document.activeElement)) card.replaceWith(buildCard(st, name));
+      }
+      reportIcons();
+    } else {
+      renderReportList();
+    }
+  }
+  show(`QR 출석 ${present.size}명을 불러왔습니다.`, "ok");
+}
+
+// 목장·일자를 보여준다. 키의 상태를 불러 목록을 다시 그리고, QR 출석을 한 번 불러온다.
+function showReportKey(seatId, date, note = "") {
+  reportKey = reportKeyOf(seatId, date);
+  const st = getReportState(seatId, date);
+  reportPlace.value = st.place;
+  reportPrayer.disabled = false;
+  if (reportPrayer.value !== st.prayer) reportPrayer.value = st.prayer; // 같은 값이면 건드리지 않아 커서·포커스가 유지된다
+  renderReportList();
+  setReportMsg(note, note ? "warn" : "");
+  loadQrAttendance(st, note ? `${note} ` : "");
+}
+
+// 목장·일자가 바뀌면 키를 바꾼다. 지금 입력이 있으면 바꾸기 전에 안내만 남긴다 (상태는 키별로 보존)
+function onReportKeyChange() {
+  const seatId = reportSeat.value;
+  const date = reportDate.value;
+  if (!seatId || !date) return clearReportView(REPORT_NEED_KEY_MSG);
+  if (reportKeyOf(seatId, date) === reportKey) return;
+  const prev = currentReportState();
+  const note = prev && isDirtyState(prev) ? REPORT_DIRTY_NOTE : "";
+  showReportKey(seatId, date, note);
+}
+
+function openReport() {
+  // 목자는 담당 목장만, admin은 전체 (attBtn 핸들러와 같은 필터)
+  const seats = sortedSeats().filter(s => role === "admin" || mySeats.includes(s.id));
+  const prev = reportSeat.value;
+  reportSeat.replaceChildren(...seats.map(seatOption));
+  if (seats.some(s => s.id === prev)) reportSeat.value = prev;
+  if (!reportDate.value) reportDate.value = new Date().toLocaleDateString("sv-SE");
+  reportDlg.showModal();
+  if (!reportSeat.value) return clearReportView("담당 목장이 없습니다.");
+  // 같은 키로 다시 열면 입력 상태를 그대로 둔다
+  if (reportKeyOf(reportSeat.value, reportDate.value) !== reportKey) {
+    showReportKey(reportSeat.value, reportDate.value);
+  }
+}
+
+reportBtn.addEventListener("click", openReport);
+reportSeat.addEventListener("change", onReportKeyChange);
+reportDate.addEventListener("change", onReportKeyChange);
+reportPlace.addEventListener("input", () => {
+  const st = currentReportState();
+  if (st) st.place = reportPlace.value;
+});
+reportLoad.addEventListener("click", () => {
+  const st = currentReportState();
+  if (!st) return setReportMsg(REPORT_NEED_KEY_MSG, "warn");
+  loadQrAttendance(st);
+});
+reportPrayer.addEventListener("input", () => {
+  const st = currentReportState();
+  if (st) st.prayer = reportPrayer.value;
+});
+reportPrayerCopy.addEventListener("click", async () => {
+  const st = currentReportState();
+  if (!st) return setReportMsg(REPORT_NEED_KEY_MSG, "warn");
+  const text = st.prayer.trim();
+  if (!text) return setReportMsg("복사할 기도 제목이 없습니다.", "warn");
+  await copyAndReport(text);
+});
+
+// 입력이 남아 있으면 페이지를 떠날 때 브라우저 경고를 띄운다 (상태는 메모리에만 있어 새로고침하면 사라진다)
+window.addEventListener("beforeunload", e => {
+  if (!anyReportDirty()) return;
+  e.preventDefault();
+  e.returnValue = "";
+});

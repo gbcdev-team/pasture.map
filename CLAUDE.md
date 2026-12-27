@@ -18,7 +18,7 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 ## 아키텍처
 
 **스크립트 로드 순서가 곧 의존성이다.** 모듈 시스템 없이 `index.html`의 `<script>` 순서로 전역 상수를 공유한다:
-`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/select.js` (`enhanceSelect`, shadcn 모양 선택창) → `js/attendance.js` → `js/app.js` → `js/pwa.js` (서비스 워커 등록)
+`xlsx`·`supabase-js` (CDN) → `js/data/seats.js` (`SEATS`, `MAP_WIDTH`, `MAP_HEIGHT`) → `js/data/members.js` (`DEFAULT_MEMBERS_CSV`) → `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) → `js/select.js` (`enhanceSelect`, shadcn 모양 선택창) → `js/attendance.js` → `js/report.js` → `js/app.js` → `js/pwa.js` (서비스 워커 등록)
 
 **좌표계:** `seats.js`의 `x/y/w/h`는 1920×1080 원본 이미지 기준 픽셀. `app.js`가 이를 퍼센트로 변환해 버튼을 배치하므로 지도 크기가 바뀌어도 좌석이 따라간다. 확대/축소는 CSS 변수 `--zoom` 하나로 `.map` 너비를 바꾸는 방식(`css/style.css`)이며, `setZoom()`이 스크롤 위치를 보정해 화면 중심을 유지한다.
 
@@ -26,7 +26,8 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 - 원본은 `data/members.csv` (열: `좌석ID,목자,목원,비고`, UTF-8 BOM). `js/data/members.js`는 같은 내용을 템플릿 문자열로 복제한 것으로, 페이지가 `file://`이나 fetch 없이도 목데이터를 띄우기 위함이다. CSV를 고치면 반드시 sync 스크립트로 맞춘다.
 - 목데이터와 서버 명단은 같은 경로(`XLSX.read`/행 배열 → `setMembers`)로 화면에 올린다. '명단 불러오기' 버튼은 **로그인한 admin에게만** 보이며(`refreshRole`), 불러온 엑셀/CSV는 브라우저에서 읽어 마스킹 후 서버 명단을 교체한다. 원문 명단은 브라우저 메모리에서만 다루고 어디에도 저장하지 않는다.
 - **공유 명단(Supabase):** 서버의 `pasture_map_roster`는 공개 읽기이므로 로그인 없이도 기본 명단으로 쓴다. 로그인은 admin이 명단을 교체할 때만 필요하다. admin이 불러오기를 하면 목자 이름은 좌석ID로 바꿔 빼고, `maskName()`으로 가린 목원 이름만 `pasture_map_replace_roster()`로 서버 명단을 교체한다. 서버에는 원문 이름이 없으므로 검색은 검색어를 같은 방식으로 가려 비교한다(`nameMatches`). 설정·권한 관리는 [supabase/README.md](supabase/README.md)를 본다.
-- **QR 출석(`js/attendance.js`):** admin(전체·목장별)과 목자(담당 목장 전용)가 '출석 QR'로 세션 토큰 QR(`?checkin=토큰&seat=좌석ID`)을 만들고, 목원은 로그인 없이 목장·마스킹 이름을 눌러 `pasture_map_check_in()`을 호출한다. 출석·세션 테이블은 직접 접근 불가이고 열람은 admin(전체)·leader(`seat_ids`)만 한다. 명단 팝업에서 admin·목자가 목원을 누르면 한 회기(2026년 12월~2027년 11월, `TERM_START`) 출석 히스토리(`showMemberHistory`)를 보고, '출석률 보기' 버튼(`showRateChart`)으로 목장 전체 목원의 출석률 막대 그래프를 한눈에 본다. 목원별 집계는 `buildHistory`를 그대로 써서 히스토리와 일치한다, 결석은 그 목장에 적용되는 세션이 열린 날만 센다. 적용 SQL은 `supabase/migrations/2026-12-19-attendance.sql`. 목원이 다른 목원 이름을 잘못 눌렀을 때는 admin·목자가 '출석 보기'에서 목원을 눌러 `pasture_map_set_attendance()`로 취소·추가한다(`2026-12-21-attendance-edit.sql`).
+- **QR 출석(`js/attendance.js`):** admin(전체·목장별)과 목자(담당 목장 전용)가 '출석 QR'로 세션 토큰 QR(`?checkin=토큰&seat=좌석ID`)을 만들고, 목원은 로그인 없이 목장·마스킹 이름을 눌러 `pasture_map_check_in()`을 호출한다. 출석·세션 테이블은 직접 접근 불가이고 열람은 admin(전체)·leader(`seat_ids`)만 한다. 명단 팝업에서 admin·목자가 목원을 누르면 한 회기(2026년 12월~2027년 11월, `TERM_START`) 출석 히스토리(`showMemberHistory`)를 보고, '출석률 보기' 버튼(`showRateChart`)으로 목장 전체 목원의 출석률 막대 그래프를 한눈에 본다. 목원별 집계는 `buildHistory`를 그대로 써서 히스토리와 일치한다, 결석은 그 목장에 적용되는 세션이 열린 날만 센다. 적용 SQL은 `supabase/migrations/2026-12-19-attendance.sql`. 목원이 다른 목원 이름을 잘못 눌렀을 때는 admin·목자가 '출석 보기'에서 목원을 눌러 `pasture_map_set_attendance()`로 취소·추가한다(`2026-12-21-attendance-edit.sql`). 잘못 만든 QR은 '출석 보기'의 '이 예배 삭제'로 지운다(`pasture_map_delete_session()`: admin 전체·목자 자기가 만든 것만, 출석 0건인 세션만, `2026-12-27-delete-session.sql`). 히스토리 날짜가 세션 생성일에서 나오기 때문이다.
+- **목장 보고(`js/report.js`):** admin·목자(담당 목장)가 '목장 보고'에서 일자·목장을 고르면 그날 QR 출석자를 '주일예배 현장 출석'으로 채우고(`sessionIdsOnDay`), 목원별 출석·결석 토글, 결석 사유, 기도 제목을 입력해 디모데 앱에 붙일 문구를 복사한다. QR 기록에는 주일예배·목장 모임 구분이 없어 현장 출석만 채운다. 입력은 메모리 `Map`에만 두며 서버·storage에 저장하지 않는다. DB 변경 없음.
 - 시작할 때 명단 우선순위: 서버 명단(공개, 비어 있거나 오류면 건너뜀) → 목데이터.
 - 좌석 ↔ 명단 매칭(`findRoster`): `좌석ID` 우선, 없으면 `목자` 이름으로. 같은 목자 이름의 좌석이 여러 개면 이름 매칭을 하지 않으므로 그런 좌석은 CSV에 좌석ID가 필수다.
 - 화면에 표시되는 목원 이름은 항상 `maskName()`으로 가린다.
@@ -55,7 +56,7 @@ node .claude/skills/bump-version/scripts/bump.mjs        # index.html의 ?v=N �
 
 ## Claude Code 구성 (`.claude/`)
 
-- `agents/`: `orchestrator`(메인 스레드용, `claude --agent orchestrator`)가 `seat-mapper`·`roster-data-keeper`·`ui-designer`(구현, UI는 shadcn/ui 디자인 철학)와 `ui-reviewer`·`privacy-guard`(읽기 전용 리뷰)에 위임한다.
+- `agents/`: `orchestrator`(메인 스레드용, `claude --agent orchestrator`)가 `seat-mapper`·`roster-data-keeper`·`ui-designer`(구현, UI는 shadcn/ui 디자인 철학)·`js-developer`(바닐라 JS 동작 코드)와 `ui-reviewer`·`privacy-guard`(읽기 전용 리뷰)에 위임한다.
 - `rules/`: 파일 경로별 코딩 규칙. `privacy.md`는 항상 적용된다. 저장소에는 가상 이름 목데이터만 두며, 실제 명단 파일 패턴은 `.gitignore`로 막혀 있다.
 - `skills/`: `validate-data`, `sync-members`, `bump-version`, `preview`, `save-memory`(`/save-memory`로 대화에서 기억할 내용을 골라 `memory/`에 저장).
 - `memory/`: 코드로 알 수 없는 결정·Supabase 설정 상태·겪은 문제·남은 일. 작업 시작 전에 `memory/MEMORY.md`부터 읽는다.

@@ -20,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=55">
+  <link rel="stylesheet" href="css/style.css?v=62">
 </head>
 <body>
   <header>
@@ -36,6 +36,7 @@
           <button id="loadBtn" class="btn" type="button" hidden><i data-lucide="upload"></i>명단 불러오기</button>
           <button id="qrBtn" class="btn" type="button" hidden>출석 QR</button>
           <button id="attBtn" class="btn" type="button" hidden>출석 보기</button>
+          <button id="reportBtn" class="btn" type="button" hidden><i data-lucide="clipboard-list"></i>목장 보고</button>
           <button id="authBtn" class="btn" type="button" hidden>로그인</button>
         </div>
       </div>
@@ -162,6 +163,14 @@
     <div class="popup-body login-form">
       <label for="attSession">예배</label>
       <select id="attSession" class="field"></select>
+      <button id="attDelete" class="btn" type="button"><i data-lucide="trash-2"></i> 이 예배 삭제</button>
+      <div id="attDel" class="att-edit" hidden>
+        <p>이 예배의 QR을 삭제할까요? 출석 기록이 없는 QR만 삭제할 수 있습니다.</p>
+        <div class="att-edit-btns">
+          <button id="attDelOk" class="btn primary" type="button">삭제</button>
+          <button id="attDelNo" class="btn" type="button">닫기</button>
+        </div>
+      </div>
       <label for="attSeat">목장</label>
       <select id="attSeat" class="field"></select>
       <p id="attCount" class="count" aria-live="polite"></p>
@@ -178,12 +187,38 @@
     </div>
   </dialog>
 
-  <script src="js/data/seats.js?v=55"></script>
-  <script src="js/data/members.js?v=55"></script>
-  <script src="js/config.js?v=55"></script>
-  <script src="js/select.js?v=55"></script>
-  <script src="js/attendance.js?v=55"></script>
-  <script src="js/app.js?v=55"></script>
-  <script src="js/pwa.js?v=55"></script>
+  <!-- 목장 보고: 목자·admin이 출석·결석 사유·기도 제목을 정리해 복사 (화면 메모리에만 둠) -->
+  <dialog id="reportDlg">
+    <div class="popup-head">
+      <h2>목장 보고</h2>
+      <button class="close" type="button" aria-label="닫기"><i data-lucide="x"></i></button>
+    </div>
+    <div class="popup-body login-form">
+      <label for="reportSeat">목장</label>
+      <select id="reportSeat" class="field"></select>
+      <label for="reportDate">모임 일자</label>
+      <input id="reportDate" class="field" type="date">
+      <label for="reportPlace">장소</label>
+      <input id="reportPlace" class="field" type="text" autocomplete="off">
+      <button id="reportLoad" class="btn" type="button">QR 출석 불러오기</button>
+      <p id="reportMsg" class="ck-msg" role="status" aria-live="polite" hidden></p>
+      <ul id="reportList" class="report-list"></ul>
+      <div class="report-result">
+        <label for="reportPrayer">기도 제목 (목장 전체)</label>
+        <textarea id="reportPrayer" class="field report-prayer-all" rows="6" placeholder="기도 제목" aria-label="기도 제목 (목장 전체)"></textarea>
+        <button id="reportPrayerCopy" class="btn primary" type="button"><i data-lucide="copy"></i>기도 제목 복사</button>
+      </div>
+      <p class="count">QR 출석자는 주일예배 현장 출석으로 채워집니다. 결석 사유와 기도 제목은 이 화면에만 있고 새로고침하면 사라집니다.</p>
+    </div>
+  </dialog>
+
+  <script src="js/data/seats.js?v=62"></script>
+  <script src="js/data/members.js?v=62"></script>
+  <script src="js/config.js?v=62"></script>
+  <script src="js/select.js?v=62"></script>
+  <script src="js/attendance.js?v=62"></script>
+  <script src="js/report.js?v=62"></script>
+  <script src="js/app.js?v=62"></script>
+  <script src="js/pwa.js?v=62"></script>
 </body>
 </html>

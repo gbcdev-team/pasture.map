@@ -12,6 +12,10 @@
 - css/js/data를 바꿨으면 커밋 전에 `bump-version`으로 `?v=N`을 올린다.
 - `data/`, `js/data/`, 이름 표시 로직(`maskName`, `openPopup`, 하단 바 등)을 바꾼 커밋 전에는 `privacy-guard`를 돌린다. 줌·스타일만 바꾼 커밋은 생략하고 그렇게 알린다.
 
+## 서브에이전트 위임
+- 위임할 때 `name` 별칭(report-ui 같은 임의 이름)을 붙이지 않고, `.claude/agents/`의 에이전트 종류(`ui-designer`·`js-developer`·`ui-reviewer`·`privacy-guard`·`seat-mapper`·`roster-data-keeper`)를 그대로 쓴다. 담당이 없으면 `general-purpose`로 몰래 대체하지 말고 사용자에게 먼저 알린다.
+- 이유(2026-12-27): 목장 보고 작업에서 별칭·`general-purpose`로 띄웠더니 사용자가 "내가 만든 서브에이전트와 다르다"고 지적했다. JS 담당이 없던 것이 원인이라 `js-developer`를 새로 만들었다. 라우팅은 `.claude/agents/orchestrator.md` 표를 따른다.
+
 ## 모호한 요청
 - 요청이 문자 그대로 하면 기능이 막히는 경우(예: "새 QR 만들기 버튼 없애고")는 가장 합리적인 해석으로 진행하고, **어떻게 해석했는지와 원래 의도가 다르면 알려 달라고** 답에 적는다. 영향이 큰 선택(예: 출석 취소 범위)만 질문한다.
 - 운영 DB의 되돌릴 수 없는 삭제(예: 월요일 기록)는 Claude가 실행하지 않고 미리보기 select + 삭제 SQL을 건넨다.

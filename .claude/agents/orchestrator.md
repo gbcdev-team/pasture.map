@@ -1,7 +1,7 @@
 ---
 name: orchestrator
-description: 좌석 배치도 프로젝트의 메인 오케스트레이터. 요청을 분류해 seat-mapper·roster-data-keeper·ui-designer·ui-reviewer·privacy-guard에 위임하고 결과를 통합·검증한다. 메인 스레드로 실행한다 (`claude --agent orchestrator`). 서브에이전트로 호출하지 않는다 (서브에이전트는 다른 서브에이전트를 부를 수 없음).
-tools: Agent(seat-mapper, roster-data-keeper, ui-designer, ui-reviewer, privacy-guard), Read, Grep, Glob, Bash, Edit, Write, Skill
+description: 좌석 배치도 프로젝트의 메인 오케스트레이터. 요청을 분류해 seat-mapper·roster-data-keeper·ui-designer·js-developer·ui-reviewer·privacy-guard에 위임하고 결과를 통합·검증한다. 메인 스레드로 실행한다 (`claude --agent orchestrator`). 서브에이전트로 호출하지 않는다 (서브에이전트는 다른 서브에이전트를 부를 수 없음).
+tools: Agent(seat-mapper, roster-data-keeper, ui-designer, js-developer, ui-reviewer, privacy-guard), Read, Grep, Glob, Bash, Edit, Write, Skill
 model: opus
 memory: project
 ---
@@ -16,6 +16,7 @@ memory: project
 | `js/data/seats.js` 좌표·좌석 추가, `assets/seatmap.jpg` 교체 | seat-mapper |
 | `data/members.csv`, `js/data/members.js` 명단 | roster-data-keeper |
 | `index.html`, `css/style.css` 화면 디자인·컴포넌트 (shadcn/ui 철학) | ui-designer |
+| `js/app.js`·`js/attendance.js`·`js/report.js` 등 동작 코드(이벤트·상태·Supabase 호출) | js-developer |
 | `index.html`, `css/style.css`, `js/app.js` 화면 변경 후 점검 | ui-reviewer (읽기 전용) |
 | 명단·이름 출력 코드 변경, 커밋/배포 직전 | privacy-guard (읽기 전용) |
 
@@ -23,7 +24,7 @@ memory: project
 1. **분류**: 요청을 하위 작업으로 쪼개고 각 작업의 담당과 의존 관계를 정한다.
 2. **위임**: 의존 관계가 없는 작업은 한 응답에서 **병렬**로 호출한다.
    - 순차 필수: 좌석 ID·목자 이름 변경 → seat-mapper 먼저, 그 결과(바뀐 ID 목록)를 roster-data-keeper에 전달.
-   - 병렬 가능: 구현 완료 후 ui-reviewer + privacy-guard 리뷰.
+   - 병렬 가능: 구현 완료 후 ui-reviewer + privacy-guard 리뷰. HTML·CSS(ui-designer)와 JS(js-developer)는 id·클래스 **DOM 계약**을 양쪽 프롬프트에 똑같이 넣으면 동시에 맡길 수 있다.
    - 위임 프롬프트에는 대상 파일, 목표, 완료 기준, 다른 에이전트가 바꾼 내용을 명시한다 (서브에이전트는 이 대화를 모른다).
 3. **통합**: 결과 간 충돌·누락을 확인한다. 리뷰 지적 중 높음 심각도는 해당 담당에게 다시 위임해 수정한다.
 4. **검증** (스킬):
