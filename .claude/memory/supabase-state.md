@@ -1,4 +1,4 @@
-# Supabase 상태 (코드에 안 보이는 부분, 2026-12-21 기준)
+# Supabase 상태 (코드에 안 보이는 부분, 2026-12-30 기준)
 
 ## 결정
 - **명단 공개 읽기** (2026-12-07 사용자 결정, 범위: 비고까지 전부 공개). 로그인 안 한 사람도 admin이 올린 최신 명단을 본다.
@@ -47,3 +47,9 @@
 - `migrations/2026-12-21-one-qr-per-day.sql`: `start_session`에 목자 하루 1회 검사(`PM001`). 실행 전에는 제한이 안 걸린다.
 - 월요일 테스트 세션·출석 삭제는 사용자가 SQL Editor에서 직접 해야 한다고 SQL(미리보기 select → `delete from pasture_map_sessions where dow=1`, 한국시간, 출석은 cascade)만 건넸다. 실행했는지는 모른다.
 - QR 토큰은 DB에서 다시 읽을 수 없어서, 목자가 QR을 만든 뒤 새로고침·종료하면 그날은 다시 못 만든다 → admin이 대신 만들거나 만든 직후 이미지로 저장해 둔다.
+
+## 목장 보고 저장 (2026-12-30, 사용자 실행 여부 **미확인**)
+- `migrations/2026-12-30-reports.sql`: 테이블 `pasture_map_reports`(좌석·일자당 1행, RLS·정책 없음, 모든 역할 권한 회수) + `pasture_map_save_report()`·`pasture_map_get_report()`. admin 전체·목자 자기 `seat_ids`만. 저장 함수는 `p_members` 키에 `*`가 없으면 22023으로 거부한다. **push 직전에 `*` 검사를 추가했으니 이미 실행했어도 다시 실행해야 한다**(멱등).
+- `migrations/2026-12-30-report-list.sql`: `pasture_map_list_reports(seat)` — 일자·저장 시각만(내용 없음), 최신순 200건. 위 SQL 다음에 실행.
+- 실행 전에는 저장이 "저장하지 못했습니다 (오류 …)", 목록은 "저장된 보고 없음"으로 보인다. 불러오기 실패는 조용히 무시해 QR 불러오기는 계속된다.
+- 개인정보: 이름은 마스킹 키만, 기도 제목·장소는 자유 입력이라 서버가 이름 형식을 못 막는다(privacy-guard 경고, 안내 문구에 의존하기로 함).
