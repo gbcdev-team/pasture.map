@@ -278,8 +278,6 @@ async function loadQrAttendance(st, prefix = "") {
   show(`QR 출석 ${present.size}명을 불러왔습니다.`, "ok");
 }
 
-const formatSavedAt = iso => new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
-
 // 이 목장에 저장된 보고 일자 목록을 '저장된 보고' 선택창에 채운다 (지금 일자가 목록에 있으면 선택해 둔다)
 async function refreshSavedList(seatId, date) {
   const blank = n => {
@@ -295,7 +293,7 @@ async function refreshSavedList(seatId, date) {
   reportSaved.replaceChildren(blank(rows.length), ...rows.map(r => {
     const o = document.createElement("option");
     o.value = r.report_day;
-    o.textContent = `${r.report_day} (저장 ${formatSavedAt(r.updated_at)})`;
+    o.textContent = r.report_day;
     return o;
   }));
   reportSaved.value = rows.some(r => r.report_day === date) ? date : "";
