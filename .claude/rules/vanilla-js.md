@@ -11,6 +11,7 @@ paths:
   - `members.js`: `DEFAULT_MEMBERS_CSV` 제공
   - `config.js`: `SUPABASE_URL`, `SUPABASE_ANON_KEY` 제공 (공개 값만)
   - `select.js`: `enhanceSelect(select)` 제공 (네이티브 <select>를 shadcn 모양으로 감쌈)
+  - `datepicker.js`: `enhanceDate(input)` 제공 (네이티브 date 입력을 shadcn 달력 팝오버로 감쌈, select.js 다음에 로드)
   - `attendance.js`: QR 출석 UI. `sb`·`role`·`mySeats`·`findRoster`·`maskName`은 app.js 전역이므로 함수가 호출될 때만 쓴다(로드 시점에 접근 금지)
   - `report.js`: 목장 보고 화면. `attendance.js`가 선언한 `reportBtn`·`reportDlg`를 재사용하고 다시 선언하지 않는다
   - 새 전역을 추가하면 index.html의 스크립트 순서를 함께 확인한다.

@@ -459,7 +459,7 @@ div.report-reason { display: flex; align-items: stretch; gap: 8px; } /* [사유 
 .report-copy-one svg { width: 16px; height: 16px; }
 .report-result { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .login-form .report-result .btn { margin-top: 0; }
-.field.report-prayer-all { width: 100%; min-width: 0; height: auto; min-height: 120px; padding: 8px 12px; line-height: 1.5; resize: vertical; }
+.field.report-prayer-all { width: 100%; min-width: 0; height: auto; min-height: 320px; padding: 8px 12px; line-height: 1.5; resize: vertical; }
 @media (max-width: 600px) { .field.report-prayer-all { height: auto; font-size: 16px; } } /* .field 모바일 height:40px 덮어쓰기, iOS 확대 방지 */
 @media (hover: hover) {
   .report-opt:not([aria-pressed="true"]):hover { background: var(--accent); color: var(--accent-foreground); }
@@ -626,3 +626,37 @@ div.report-reason { display: flex; align-items: stretch; gap: 8px; } /* [사유 
 .ui-select-item[aria-selected="true"] { font-weight: 500; }
 .ui-select-item svg { width: 16px; height: 16px; flex-shrink: 0; }
 .ui-select-empty { margin: 0; padding: 12px; font-size: 14px; color: var(--muted-foreground); text-align: center; }
+
+/* Calendar (shadcn): 원본 <input type="date">는 숨기고 트리거 + 입력칸 아래로 펼쳐지는 달력을 쓴다 (트리거는 .ui-select-trigger 재사용) */
+.ui-cal {
+  margin-top: 4px; padding: 12px;
+  background: var(--popover); color: var(--foreground);
+  border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+  box-shadow: var(--shadow-lg);
+}
+.ui-cal[hidden] { display: none; }
+.ui-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ui-cal-title { font-size: 14px; font-weight: 500; }
+.ui-cal-nav {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px);
+  background: transparent; color: var(--foreground); cursor: pointer; opacity: .7;
+}
+.ui-cal-nav svg { width: 16px; height: 16px; }
+.ui-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.ui-cal-wd { height: 32px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted-foreground); }
+.ui-cal-day {
+  aspect-ratio: 1; min-height: 36px; padding: 0; border: 0; border-radius: calc(var(--radius) - 2px);
+  background: transparent; color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer;
+}
+.ui-cal-day.outside { color: var(--muted-foreground); opacity: .5; }
+.ui-cal-day.today { background: var(--accent); color: var(--accent-foreground); }
+.ui-cal-day[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); opacity: 1; }
+.ui-cal-day:focus-visible, .ui-cal-nav:focus-visible {
+  outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
+}
+.ui-cal-foot { margin-top: 8px; }
+.ui-cal-foot .btn { width: 100%; height: 36px; }
+@media (hover: hover) {
+  .ui-cal-day:hover:not([aria-pressed="true"]), .ui-cal-nav:hover { background: var(--accent); color: var(--accent-foreground); opacity: 1; }
+}

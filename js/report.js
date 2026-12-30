@@ -1,5 +1,5 @@
 // 목장 보고: 목자(담당 목장)·admin이 목원별 출석·결석 사유와 목장 전체 기도 제목을 정리해 디모데 앱에 복사한다.
-// 입력은 화면 메모리에만 둔다(서버·저장소 금지). sb·role·mySeats·findRoster·maskName은 app.js 전역이라 함수 안에서만 쓴다.
+// 입력은 화면 메모리에 두고, '저장'을 눌렀을 때만 마스킹 이름 기준으로 서버(pasture_map_save_report)에 올린다. localStorage 등 브라우저 저장소는 쓰지 않는다. sb·role·mySeats·findRoster·maskName은 app.js 전역이라 함수 안에서만 쓴다.
 // reportBtn·reportDlg 선언은 attendance.js에 있다.
 const REPORT_ITEMS = [
   { key: "onsite", label: "주일예배 현장" },
@@ -17,7 +17,11 @@ const reportMsg = document.getElementById("reportMsg");
 const reportList = document.getElementById("reportList");
 const reportPrayer = document.getElementById("reportPrayer");
 const reportPrayerCopy = document.getElementById("reportPrayerCopy");
+const reportSave = document.getElementById("reportSave");
+const reportSaved = document.getElementById("reportSaved");
 enhanceSelect(reportSeat);
+enhanceSelect(reportSaved);
+enhanceDate(reportDate);
 
 // 목장·일자 키(`좌석ID|YYYY-MM-DD`)별 입력 상태. 페이지가 살아 있는 동안만 유지된다.
 const reportStates = new Map();
@@ -36,7 +40,7 @@ function newMember() {
 
 function getReportState(seatId, date) {
   const key = reportKeyOf(seatId, date);
-  if (!reportStates.has(key)) reportStates.set(key, { seatId, date, place: "", prayer: "", members: new Map() });
+  if (!reportStates.has(key)) reportStates.set(key, { seatId, date, place: "", prayer: "", members: new Map(), saved: null, loaded: false });
   return reportStates.get(key);
 }
 
@@ -62,7 +66,20 @@ function isDirtyMember(m) {
 function isDirtyState(st) {
   return st.place.trim() !== "" || st.prayer.trim() !== "" || [...st.members.values()].some(isDirtyMember);
 }
-const anyReportDirty = () => [...reportStates.values()].some(isDirtyState);
+// 서버에 저장하거나 불러온 시점의 내용(st.saved)과 같으면 잃을 입력이 없다
+const isUnsaved = st => isDirtyState(st) && serializeReport(st) !== st.saved;
+const anyReportDirty = () => [...reportStates.values()].some(isUnsaved);
+
+// 저장용 직렬화: 출석·사유를 입력한 목원만, 이름은 이미 마스킹된 키다
+function reportMembersOf(st) {
+  const out = {};
+  for (const [name, m] of st.members) {
+    const hasValue = REPORT_ITEMS.some(i => m.status[i.key] !== null || m.reason[i.key].trim() !== "");
+    if (hasValue) out[name] = { status: m.status, reason: m.reason };
+  }
+  return out;
+}
+const serializeReport = st => JSON.stringify([st.place, st.prayer, reportMembersOf(st)]);
 
 function setReportMsg(text, tone = "") {
   reportMsg.hidden = !text;
@@ -261,6 +278,76 @@ async function loadQrAttendance(st, prefix = "") {
   show(`QR 출석 ${present.size}명을 불러왔습니다.`, "ok");
 }
 
+const formatSavedAt = iso => new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+// 이 목장에 저장된 보고 일자 목록을 '저장된 보고' 선택창에 채운다 (지금 일자가 목록에 있으면 선택해 둔다)
+async function refreshSavedList(seatId, date) {
+  const blank = n => {
+    const o = document.createElement("option");
+    o.value = "";
+    o.textContent = n ? `저장된 보고 ${n}건` : "저장된 보고 없음";
+    return o;
+  };
+  if (!sb) return reportSaved.replaceChildren(blank(0));
+  const { data, error } = await sb.rpc("pasture_map_list_reports", { p_seat: seatId });
+  if (reportSeat.value !== seatId) return; // 그 사이 목장이 바뀌었으면 버린다
+  const rows = error ? [] : data ?? [];
+  reportSaved.replaceChildren(blank(rows.length), ...rows.map(r => {
+    const o = document.createElement("option");
+    o.value = r.report_day;
+    o.textContent = `${r.report_day} (저장 ${formatSavedAt(r.updated_at)})`;
+    return o;
+  }));
+  reportSaved.value = rows.some(r => r.report_day === date) ? date : "";
+}
+
+// 서버에 저장된 보고를 이 키의 상태로 불러온다 (사용자가 이미 입력한 키는 덮어쓰지 않는다). 실패해도 QR 불러오기는 계속한다.
+async function loadSavedReport(st) {
+  if (!sb || st.loaded) return "";
+  const { data, error } = await sb.rpc("pasture_map_get_report", { p_seat: st.seatId, p_day: st.date });
+  if (error) return "";
+  st.loaded = true;
+  if (!data?.length) return "";
+  const saved = data[0];
+  const info = "저장된 보고를 불러왔습니다.";
+  if (isDirtyState(st)) return ""; // 이미 입력한 키는 덮어쓰지 않는다
+  st.place = saved.place ?? "";
+  st.prayer = saved.prayer ?? "";
+  for (const [name, v] of Object.entries(saved.members ?? {})) {
+    const m = getMember(st, name);
+    for (const { key } of REPORT_ITEMS) {
+      const status = v?.status?.[key];
+      m.status[key] = status === "present" || status === "absent" ? status : null;
+      m.reason[key] = String(v?.reason?.[key] ?? "");
+    }
+  }
+  st.saved = serializeReport(st);
+  if (reportKey === reportKeyOf(st.seatId, st.date)) {
+    reportPlace.value = st.place;
+    reportPrayer.value = st.prayer;
+    renderReportList();
+  }
+  return info;
+}
+
+// 현재 목장·일자의 보고를 서버에 저장한다 (같은 목장·일자는 덮어쓴다)
+async function saveReport() {
+  const st = currentReportState();
+  if (!st) return setReportMsg(REPORT_NEED_KEY_MSG, "warn");
+  if (!sb) return setReportMsg("서버에 연결되지 않아 저장할 수 없습니다.", "error");
+  const snapshot = serializeReport(st);
+  reportSave.disabled = true;
+  const { error } = await sb.rpc("pasture_map_save_report", {
+    p_seat: st.seatId, p_day: st.date, p_place: st.place.trim(), p_prayer: st.prayer.trim(), p_members: reportMembersOf(st),
+  });
+  reportSave.disabled = false;
+  if (error) return setReportMsg(`저장하지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
+  st.saved = snapshot;
+  st.loaded = true;
+  setReportMsg("저장했습니다.", "ok");
+  refreshSavedList(st.seatId, st.date);
+}
+
 // 목장·일자를 보여준다. 키의 상태를 불러 목록을 다시 그리고, QR 출석을 한 번 불러온다.
 function showReportKey(seatId, date, note = "") {
   reportKey = reportKeyOf(seatId, date);
@@ -270,7 +357,11 @@ function showReportKey(seatId, date, note = "") {
   if (reportPrayer.value !== st.prayer) reportPrayer.value = st.prayer; // 같은 값이면 건드리지 않아 커서·포커스가 유지된다
   renderReportList();
   setReportMsg(note, note ? "warn" : "");
-  loadQrAttendance(st, note ? `${note} ` : "");
+  refreshSavedList(seatId, date);
+  loadSavedReport(st).then(info => {
+    const prefix = [note, info].filter(Boolean).join(" ");
+    loadQrAttendance(st, prefix ? `${prefix} ` : "");
+  });
 }
 
 // 목장·일자가 바뀌면 키를 바꾼다. 지금 입력이 있으면 바꾸기 전에 안내만 남긴다 (상태는 키별로 보존)
@@ -280,7 +371,7 @@ function onReportKeyChange() {
   if (!seatId || !date) return clearReportView(REPORT_NEED_KEY_MSG);
   if (reportKeyOf(seatId, date) === reportKey) return;
   const prev = currentReportState();
-  const note = prev && isDirtyState(prev) ? REPORT_DIRTY_NOTE : "";
+  const note = prev && isUnsaved(prev) ? REPORT_DIRTY_NOTE : "";
   showReportKey(seatId, date, note);
 }
 
@@ -306,6 +397,13 @@ reportPlace.addEventListener("input", () => {
   const st = currentReportState();
   if (st) st.place = reportPlace.value;
 });
+reportSave.addEventListener("click", saveReport);
+// 저장된 보고를 고르면 그 일자로 바꿔 불러온다
+reportSaved.addEventListener("change", () => {
+  if (!reportSaved.value) return;
+  reportDate.value = reportSaved.value;
+  onReportKeyChange();
+});
 reportLoad.addEventListener("click", () => {
   const st = currentReportState();
   if (!st) return setReportMsg(REPORT_NEED_KEY_MSG, "warn");
@@ -323,7 +421,7 @@ reportPrayerCopy.addEventListener("click", async () => {
   await copyAndReport(text);
 });
 
-// 입력이 남아 있으면 페이지를 떠날 때 브라우저 경고를 띄운다 (상태는 메모리에만 있어 새로고침하면 사라진다)
+// 저장하지 않은 입력이 남아 있으면 페이지를 떠날 때 브라우저 경고를 띄운다
 window.addEventListener("beforeunload", e => {
   if (!anyReportDirty()) return;
   e.preventDefault();
