@@ -23,5 +23,7 @@
 - **Playwright MCP `browser_resize`는 탭을 닫는다:** 크기를 바꾼 뒤 `browser_navigate`를 다시 해야 한다(안 하면 about:blank). 메뉴처럼 클릭 토글+문서 클릭 닫기 구조는 evaluate의 `.click()`으로 열린 상태를 못 잡을 수 있어 헤더에 `menu-open` 클래스를 직접 붙여 측정한다.
 - **`cmd1 && python3 <<EOF` 체인 함정:** 앞 명령(예: macOS에서 실패한 `sed -i`)이 실패하면 뒤의 heredoc Python이 통째로 건너뛰어진다. 이 때문에 `privacy.md`·`CLAUDE.md` 수정이 빠진 채 커밋 직전 privacy-guard에 "규칙 충돌"로 차단당했다(2026-12-30). 문서 수정은 별도 호출로 하고 `grep -c`로 반영을 확인한다. 작업 디렉터리가 `.claude/` 안일 때는 `python3`가 구버전(UTF-8 한글 거부)으로 잡힌 적이 있어 `/usr/bin/python3`와 `# -*- coding: utf-8 -*-` 스크립트 파일을 쓴다.
 - **네이티브 `<input type="date">`는 스타일 불가, 떠 있는 달력은 dialog 밖으로 넘친다:** 달력 `fixed` 팝오버는 키가 작은 모바일 팝업 아래로 삐져나왔다(위로 뒤집으면 위가 잘림). 달력은 입력칸 바로 아래 인라인으로 펼치고 `scrollIntoView({block:"nearest"})`로 보이게 한다. 위의 "`<dialog>` 안 팝오버" 메모는 목록형(select)에만 맞는다.
+- **저장소를 옮길 때 "기존 데이터가 안 보인다" 보고가 나온다(2026-12-31):** 기도 제목을 서버→IndexedDB로 바꾸자 예전 보고가 비어 보였다. 원인은 새 코드가 IndexedDB만 읽은 것. 옮기는 변경은 읽기 폴백(옛 저장소 값)을 두는 것이 안전하다. 이번엔 사용자가 서버 기도 제목 삭제에 동의해 폴백을 뺐다(열 삭제 SQL 실행과 같이 간다). 목록(`refreshSavedList`)도 새 저장소의 키를 합쳐야 일자가 보인다. DevTools IndexedDB 표는 자동 갱신되지 않고(⟳ 필요) 긴 값은 잘려 보인다(행 클릭으로 전체 확인).
+- **함수 반환형·인자가 바뀌면 `create or replace`로 안 된다:** Postgres는 `returns table` 열이 바뀌거나 인자 목록이 다르면 별도 함수(오버로드)가 된다. 옛 함수를 `drop function if exists …(타입 목록)` 한 뒤 새로 만든다(`2026-12-31-drop-prayer.sql`).
 - **날짜 문자열은 `new Date("YYYY-MM-DD")` 금지:** 시간대에 따라 하루 밀린다. 연·월·일 숫자로 직접 만든다(`toISO`).
 - **zsh 글롭 실패:** `rm -f a-*.png`처럼 일치 파일이 없으면 명령 전체가 중단돼 뒤의 `rm`도 안 돈다. 파일명을 따로 지우거나 `setopt nonomatch` 없이 개별 지정한다.

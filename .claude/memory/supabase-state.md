@@ -49,7 +49,13 @@
 - QR 토큰은 DB에서 다시 읽을 수 없어서, 목자가 QR을 만든 뒤 새로고침·종료하면 그날은 다시 못 만든다 → admin이 대신 만들거나 만든 직후 이미지로 저장해 둔다.
 
 ## 목장 보고 저장 (2026-12-30, 사용자 실행 여부 **미확인**)
-- `migrations/2026-12-30-reports.sql`: 테이블 `pasture_map_reports`(좌석·일자당 1행, RLS·정책 없음, 모든 역할 권한 회수) + `pasture_map_save_report()`·`pasture_map_get_report()`. admin 전체·목자 자기 `seat_ids`만. 저장 함수는 `p_members` 키에 `*`가 없으면 22023으로 거부한다. **push 직전에 `*` 검사를 추가했으니 이미 실행했어도 다시 실행해야 한다**(멱등).
+- `migrations/2026-12-30-reports.sql`: 테이블 `pasture_map_reports`(좌석·일자당 1행, RLS·정책 없음, 모든 역할 권한 회수) + `pasture_map_save_report()`·`pasture_map_get_report()`. admin 전체·목자 자기 `seat_ids`만. 저장 함수는 `p_members` 키에 `*`가 없으면 22023으로 거부한다. `*` 검사 추가본이다. `drop-prayer.sql`은 이 파일이 만든 테이블이 있어야 돌아가므로 먼저 한 번 실행돼 있어야 하고, `drop-prayer.sql`을 돌린 뒤에는 이 파일을 다시 실행하지 않는다(옛 함수가 되살아난다).
 - `migrations/2026-12-30-report-list.sql`: `pasture_map_list_reports(seat)` — 일자·저장 시각만(내용 없음), 최신순 200건. 위 SQL 다음에 실행.
 - 실행 전에는 저장이 "저장하지 못했습니다 (오류 …)", 목록은 "저장된 보고 없음"으로 보인다. 불러오기 실패는 조용히 무시해 QR 불러오기는 계속된다.
-- 개인정보: 이름은 마스킹 키만, 기도 제목·장소는 자유 입력이라 서버가 이름 형식을 못 막는다(privacy-guard 경고, 안내 문구에 의존하기로 함).
+- 개인정보: 이름은 마스킹 키만, 장소는 자유 입력이라 서버가 이름 형식을 못 막는다(privacy-guard 경고, 안내 문구에 의존하기로 함). 기도 제목은 2026-12-31부터 서버에 없다(아래).
+
+## 기도 제목 열 제거 (2026-12-31, 사용자 실행 여부 **미확인**)
+- `migrations/2026-12-31-drop-prayer.sql`(한 트랜잭션): 옛 `save_report`(5인자)·`get_report` 삭제 → `prayer` 없는 `save_report(seat, day, place, members)`·`get_report`(place·members·updated_at) 재생성 → `prayer` 열 삭제. 실행하면 서버에 남은 기도 제목은 **영구 삭제**된다(사용자가 이 삭제에 동의함).
+- **배포 순서:** 코드(`?v=76`)를 먼저 푸쉬해 반영한 뒤 SQL 실행. 순서가 어긋나면 그 사이 저장이 "함수 없음" 오류로 실패한다. 사용자가 처음엔 `update ... set prayer=''`를 하려다 "열 자체를 없애자"로 바꿨다(그 UPDATE는 불필요).
+- 이 SQL 실행 뒤 옛 `2026-12-30-reports.sql`을 다시 돌리면 5인자 `save_report`(옛 함수)가 되살아나 혼선이 생긴다(`get_report` 반환형이 달라 오류가 날 수도 있다). 다시 돌리지 않는다.
+- 반대로 새 코드만 배포하고 SQL을 안 돌려도 새 클라이언트는 4인자로 호출하므로 5인자 옛 함수와 맞지 않아 저장이 실패한다. 둘을 이어서 한다.
