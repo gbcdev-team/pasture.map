@@ -1,4 +1,4 @@
-# Supabase 상태 (코드에 안 보이는 부분, 2026-12-30 기준)
+# Supabase 상태 (코드에 안 보이는 부분, 2026-12-31 기준)
 
 ## 결정
 - **명단 공개 읽기** (2026-12-07 사용자 결정, 범위: 비고까지 전부 공개). 로그인 안 한 사람도 admin이 올린 최신 명단을 본다.
@@ -11,6 +11,9 @@
 - 6자리 코드 방식은 메일 템플릿 수정이 필요한데, 템플릿 수정은 자체 SMTP를 연결해야만 가능해서 포기했다.
 - 기본 메일 발송은 **프로젝트 팀 멤버에게만** 가고 시간당 발송 수도 적다. 다른 사람 로그인이 필요해지면 SMTP(예: Gmail 앱 비밀번호)를 연결해야 한다. 앱 비밀번호는 대화·코드·`.env`에 두지 않는다.
 - admin 계정은 담당자가 Authentication → Users 추가 + `pasture_map_access`에 role `admin` 행을 직접 넣었다.
+
+- **2026-12-31 결정: 매직 링크 유지.** 대안을 모두 시도했으나 막혔다: Gmail 앱 비밀번호 차단, Brevo는 유료 플랜만, Resend는 검증 가능한 도메인 필요(`vercel.app`은 검증 불가). 유료 SMTP는 당분간 쓰지 않는다. 기본 SMTP는 팀 멤버 전용·시간당 약 2통.
+- 패스키·초대 링크 로그인 계획은 `.claude/plans/parallel-forging-taco.md`(미커밋, **시작 안 함**). 시작 전에 최종 도메인(RP ID)을 정해야 한다. 커스텀 도메인을 사면 Resend도 가능해진다.
 
 ## 미확인·미구현
 - URL Configuration(Site URL·Redirect URLs = 실서버 주소, `http://localhost:8000/`)은 안내만 했고 실제 설정 여부는 확인하지 못했다.
@@ -48,8 +51,12 @@
 - 월요일 테스트 세션·출석 삭제는 사용자가 SQL Editor에서 직접 해야 한다고 SQL(미리보기 select → `delete from pasture_map_sessions where dow=1`, 한국시간, 출석은 cascade)만 건넸다. 실행했는지는 모른다.
 - QR 토큰은 DB에서 다시 읽을 수 없어서, 목자가 QR을 만든 뒤 새로고침·종료하면 그날은 다시 못 만든다 → admin이 대신 만들거나 만든 직후 이미지로 저장해 둔다.
 
-## 목장 보고 저장 (2026-12-30, 사용자 실행 여부 **미확인**)
-- `migrations/2026-12-30-reports.sql`: 테이블 `pasture_map_reports`(좌석·일자당 1행, RLS·정책 없음, 모든 역할 권한 회수) + `pasture_map_save_report()`·`pasture_map_get_report()`. admin 전체·목자 자기 `seat_ids`만. 저장 함수는 `p_members` 키에 `*`가 없으면 22023으로 거부한다. **push 직전에 `*` 검사를 추가했으니 이미 실행했어도 다시 실행해야 한다**(멱등).
+## 2026-12-31 DB 복원 (사용자 실행 완료)
+- `drop-prayer.sql`로 `prayer` 열을 지웠다가 되돌렸다. 복원은 사용자가 SQL Editor에서 직접 했다: ① `alter table … add column if not exists prayer …` + 옛 `get_report`·`save_report` 함수 `drop function` ② `2026-12-30-reports.sql` 전체 재실행. **열을 지우기 전에 저장돼 있던 기도 제목은 영구 삭제됐다.**
+- 앱 코드는 `save_report(p_seat,p_day,p_place,p_prayer,p_members)` 형태(2026-12-30 상태)로 돌아갔다. 그래서 `2026-12-30-reports.sql`·`report-list.sql`은 **실행 완료**로 본다.
+
+## 목장 보고 저장 (2026-12-30)
+- `migrations/2026-12-30-reports.sql`: 테이블 `pasture_map_reports`(좌석·일자당 1행, RLS·정책 없음, 모든 역할 권한 회수) + `pasture_map_save_report()`·`pasture_map_get_report()`. admin 전체·목자 자기 `seat_ids`만. 저장 함수는 `p_members` 키에 `*`가 없으면 22023으로 거부한다. `*` 검사 추가본은 2026-12-31 복원 때 전체 재실행해 반영됐다(멱등).
 - `migrations/2026-12-30-report-list.sql`: `pasture_map_list_reports(seat)` — 일자·저장 시각만(내용 없음), 최신순 200건. 위 SQL 다음에 실행.
 - 실행 전에는 저장이 "저장하지 못했습니다 (오류 …)", 목록은 "저장된 보고 없음"으로 보인다. 불러오기 실패는 조용히 무시해 QR 불러오기는 계속된다.
 - 개인정보: 이름은 마스킹 키만, 기도 제목·장소는 자유 입력이라 서버가 이름 형식을 못 막는다(privacy-guard 경고, 안내 문구에 의존하기로 함).
