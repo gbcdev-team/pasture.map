@@ -1,5 +1,5 @@
 // 서비스 워커: 정적 파일만 캐시한다. Supabase 등 다른 출처(명단·출석)는 건드리지 않는다.
-const CACHE = "pasture-map-v1";
+const CACHE = "pasture-map-v2";
 const CDN_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net"];
 
 self.addEventListener("install", () => self.skipWaiting());
