@@ -24,7 +24,7 @@ Supabase:        pasture_map_roster(마스킹된 이름) + pasture_map_access(�
 2. **연결 정보**: Project Settings → API에서 Project URL과 `anon`(public) key를 `js/config.js`에 넣는다.
    - `service_role` key는 절대 넣지 않는다. 이 키는 RLS를 무시한다.
 3. **로그인 링크가 돌아올 주소**: Authentication → URL Configuration에서 설정한다.
-   - Site URL: `https://pasturemap-gamma.vercel.app/`
+   - Site URL: `https://gbcdev-team.github.io/pasture.map/`
    - Redirect URLs: 위 주소와 `http://localhost:8000/`
    - 로그인은 기본 Magic Link 메일의 링크로 한다. 앱이 `emailRedirectTo`로 현재 페이지 주소를 보내며, 목록에 없는 주소는 Site URL로 대체된다.
 4. **가입 제한**: Authentication → Sign In / Providers에서 Email은 켜 두고 **Allow new users to sign up**은 끈다.

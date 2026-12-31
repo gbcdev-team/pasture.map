@@ -161,8 +161,6 @@ vite.config.ts.timestamp-*
 *.xls
 data/real*
 data/*.private.csv
-# 기도 제목 백업 파일 (내보내기로 받은 평문)
-prayer-backup-*
 
 .DS_Store
 

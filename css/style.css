@@ -459,8 +459,6 @@ div.report-reason { display: flex; align-items: stretch; gap: 8px; } /* [사유 
 .report-copy-one svg { width: 16px; height: 16px; }
 .report-result { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .login-form .report-result .btn { margin-top: 0; }
-.report-backup { display: flex; gap: 8px; }
-.login-form .report-result .report-backup .btn { flex: 1; }
 .field.report-prayer-all { width: 100%; min-width: 0; height: auto; min-height: 320px; padding: 8px 12px; line-height: 1.5; resize: vertical; }
 @media (max-width: 600px) { .field.report-prayer-all { height: auto; font-size: 16px; } } /* .field 모바일 height:40px 덮어쓰기, iOS 확대 방지 */
 @media (hover: hover) {

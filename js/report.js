@@ -1,5 +1,5 @@
 // 목장 보고: 목자(담당 목장)·admin이 목원별 출석·결석 사유와 목장 전체 기도 제목을 정리해 디모데 앱에 복사한다.
-// 입력은 화면 메모리에 두고, '저장'을 눌렀을 때만 마스킹 이름 기준으로 서버(pasture_map_save_report)에 올린다. 기도 제목만 서버가 아닌 이 기기의 IndexedDB에 저장한다. localStorage·sessionStorage는 쓰지 않는다. sb·role·mySeats·findRoster·maskName은 app.js 전역이라 함수 안에서만 쓴다.
+// 입력은 화면 메모리에 두고, '저장'을 눌렀을 때만 마스킹 이름 기준으로 서버(pasture_map_save_report)에 올린다. localStorage 등 브라우저 저장소는 쓰지 않는다. sb·role·mySeats·findRoster·maskName은 app.js 전역이라 함수 안에서만 쓴다.
 // reportBtn·reportDlg 선언은 attendance.js에 있다.
 const REPORT_ITEMS = [
   { key: "onsite", label: "주일예배 현장" },
@@ -19,14 +19,6 @@ const reportPrayer = document.getElementById("reportPrayer");
 const reportPrayerCopy = document.getElementById("reportPrayerCopy");
 const reportSave = document.getElementById("reportSave");
 const reportSaved = document.getElementById("reportSaved");
-const reportPrayerExport = document.getElementById("reportPrayerExport");
-const reportPrayerImport = document.getElementById("reportPrayerImport");
-const reportPrayerFile = document.getElementById("reportPrayerFile");
-const PRAYER_BACKUP_VERSION = 1;
-const PRAYER_KEY_RE = /^[A-Z]\d+\|\d{4}-\d{2}-\d{2}$/; // 좌석ID|일자
-const PRAYER_FILE_MAX = 2 * 1024 * 1024;
-const PRAYER_TEXT_MAX = 20000;
-const PRAYER_ITEMS_MAX = 2000;
 enhanceSelect(reportSeat);
 enhanceSelect(reportSaved);
 enhanceDate(reportDate);
@@ -36,96 +28,6 @@ const reportStates = new Map();
 let reportKey = null; // 지금 화면에 보이는 키
 
 const reportKeyOf = (seatId, date) => `${seatId}|${date}`;
-
-// 기도 제목은 서버에 올리지 않고 이 기기의 IndexedDB에만 둔다 (키: 좌석ID|일자). 실패해도 화면은 계속 동작한다.
-let prayerDbPromise = null;
-function openPrayerDb() {
-  if (!prayerDbPromise) {
-    prayerDbPromise = new Promise((resolve, reject) => {
-      if (!window.indexedDB) return reject(new Error("no-indexeddb"));
-      const req = indexedDB.open("pasture_map_prayer", 1);
-      req.onupgradeneeded = () => req.result.createObjectStore("prayers");
-      req.onsuccess = () => {
-        req.result.onversionchange = () => req.result.close(); // 다른 탭의 버전 올림을 막지 않는다
-        resolve(req.result);
-      };
-      req.onerror = () => reject(req.error);
-    }).catch(err => {
-      prayerDbPromise = null; // 실패를 캐시하지 않아 다음에 다시 열어 본다
-      throw err;
-    });
-  }
-  return prayerDbPromise;
-}
-async function prayerStore(mode) {
-  const db = await openPrayerDb();
-  return db.transaction("prayers", mode).objectStore("prayers");
-}
-const idbRequest = req => new Promise((resolve, reject) => {
-  req.onsuccess = () => resolve(req.result);
-  req.onerror = () => reject(req.error);
-});
-async function prayerGet(key) {
-  try {
-    return String((await idbRequest((await prayerStore("readonly")).get(key))) ?? "");
-  } catch {
-    return "";
-  }
-}
-// 이 목장(좌석)으로 저장된 일자 목록 (키가 `좌석ID|일자`라서 접두사로 거른다)
-async function prayerDays(seatId) {
-  try {
-    const keys = await idbRequest((await prayerStore("readonly")).getAllKeys());
-    const prefix = `${seatId}|`;
-    return keys.filter(k => typeof k === "string" && k.startsWith(prefix)).map(k => k.slice(prefix.length));
-  } catch {
-    return [];
-  }
-}
-// 빈 값이면 지운다. 트랜잭션이 커밋(oncomplete)된 뒤에야 성공으로 돌려준다 (용량 부족은 커밋 때 드러난다).
-async function prayerPut(key, text) {
-  try {
-    const db = await openPrayerDb();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction("prayers", "readwrite");
-      const store = tx.objectStore("prayers");
-      if (text) store.put(text, key);
-      else store.delete(key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = tx.onabort = () => reject(tx.error);
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-// 이 기기에 저장된 기도 제목 전체 [{ key, text }] (내보내기용)
-async function prayerAll() {
-  const store = await prayerStore("readonly");
-  const [keys, vals] = await Promise.all([idbRequest(store.getAllKeys()), idbRequest(store.getAll())]);
-  return keys.map((key, i) => ({ key: String(key), text: String(vals[i] ?? "") })).filter(it => it.text);
-}
-// 키가 없을 때만 넣는다 (이미 있으면 "kept", 읽기·쓰기 오류는 "failed"). 한 트랜잭션이라 사이에 다른 저장이 끼어도 덮어쓰지 않는다.
-async function prayerAdd(key, text) {
-  try {
-    const db = await openPrayerDb();
-    return await new Promise(resolve => {
-      const tx = db.transaction("prayers", "readwrite");
-      let res = "added";
-      const req = tx.objectStore("prayers").add(text, key);
-      req.onerror = e => {
-        if (req.error?.name === "ConstraintError") {
-          e.preventDefault(); // 트랜잭션을 중단하지 않는다
-          res = "kept";
-        }
-      };
-      tx.oncomplete = () => resolve(res);
-      tx.onerror = tx.onabort = () => resolve(res === "kept" ? "kept" : "failed");
-    });
-  } catch {
-    return "failed";
-  }
-}
 const collapseText = text => text.replace(/\s+/g, " ").trim(); // 줄바꿈을 공백 하나로 접는다
 
 function newMember() {
@@ -384,39 +286,32 @@ async function refreshSavedList(seatId, date) {
     o.textContent = n ? `저장된 보고 ${n}건` : "저장된 보고 없음";
     return o;
   };
-  const [res, local] = await Promise.all([
-    sb ? sb.rpc("pasture_map_list_reports", { p_seat: seatId }) : { data: null, error: null },
-    prayerDays(seatId),
-  ]);
+  if (!sb) return reportSaved.replaceChildren(blank(0));
+  const { data, error } = await sb.rpc("pasture_map_list_reports", { p_seat: seatId });
   if (reportSeat.value !== seatId) return; // 그 사이 목장이 바뀌었으면 버린다
-  // 서버에 저장된 일자와 이 기기(IndexedDB)에 저장된 기도 제목 일자를 합쳐 최신순으로 보여 준다
-  const days = [...new Set([...(res.error ? [] : res.data ?? []).map(r => r.report_day), ...local])].sort().reverse();
-  reportSaved.replaceChildren(blank(days.length), ...days.map(day => {
+  const rows = error ? [] : data ?? [];
+  reportSaved.replaceChildren(blank(rows.length), ...rows.map(r => {
     const o = document.createElement("option");
-    o.value = day;
-    o.textContent = day;
+    o.value = r.report_day;
+    o.textContent = r.report_day;
     return o;
   }));
-  reportSaved.value = days.includes(date) ? date : "";
+  reportSaved.value = rows.some(r => r.report_day === date) ? date : "";
 }
 
-// 서버에 저장된 보고와 이 기기의 기도 제목을 이 키의 상태로 불러온다 (사용자가 이미 입력한 키는 덮어쓰지 않는다). 실패해도 QR 불러오기는 계속한다.
+// 서버에 저장된 보고를 이 키의 상태로 불러온다 (사용자가 이미 입력한 키는 덮어쓰지 않는다). 실패해도 QR 불러오기는 계속한다.
 async function loadSavedReport(st) {
-  if (st.loaded) return "";
-  const [local, res] = await Promise.all([
-    prayerGet(reportKeyOf(st.seatId, st.date)),
-    sb ? sb.rpc("pasture_map_get_report", { p_seat: st.seatId, p_day: st.date }) : { data: null, error: null },
-  ]);
-  if (reportStates.get(reportKeyOf(st.seatId, st.date)) !== st) return ""; // 그 사이 캐시가 비워졌으면 버린다
-  if (sb && !res.error) st.loaded = true;
-  const saved = res.error ? null : res.data?.[0];
-  const prayer = local;
-  if (!saved && !prayer) return "";
+  if (!sb || st.loaded) return "";
+  const { data, error } = await sb.rpc("pasture_map_get_report", { p_seat: st.seatId, p_day: st.date });
+  if (error) return "";
+  st.loaded = true;
+  if (!data?.length) return "";
+  const saved = data[0];
   const info = "저장된 보고를 불러왔습니다.";
   if (isDirtyState(st)) return ""; // 이미 입력한 키는 덮어쓰지 않는다
-  st.place = saved?.place ?? "";
-  st.prayer = prayer;
-  for (const [name, v] of Object.entries(saved?.members ?? {})) {
+  st.place = saved.place ?? "";
+  st.prayer = saved.prayer ?? "";
+  for (const [name, v] of Object.entries(saved.members ?? {})) {
     const m = getMember(st, name);
     for (const { key } of REPORT_ITEMS) {
       const status = v?.status?.[key];
@@ -440,17 +335,11 @@ async function saveReport() {
   if (!sb) return setReportMsg("서버에 연결되지 않아 저장할 수 없습니다.", "error");
   const snapshot = serializeReport(st);
   reportSave.disabled = true;
-  // 기도 제목은 서버에 열이 없다. 이 기기의 IndexedDB에 먼저 저장하고, 실패하면 저장을 멈춘다.
-  const prayerOk = await prayerPut(reportKeyOf(st.seatId, st.date), st.prayer.trim());
-  if (!prayerOk) {
-    reportSave.disabled = false;
-    return setReportMsg("이 브라우저에 기도 제목을 저장하지 못해 저장을 멈췄습니다.", "error");
-  }
   const { error } = await sb.rpc("pasture_map_save_report", {
-    p_seat: st.seatId, p_day: st.date, p_place: st.place.trim(), p_members: reportMembersOf(st),
+    p_seat: st.seatId, p_day: st.date, p_place: st.place.trim(), p_prayer: st.prayer.trim(), p_members: reportMembersOf(st),
   });
   reportSave.disabled = false;
-  if (error) return setReportMsg(`서버에 저장하지 못했습니다 (오류 ${error.code ?? "알 수 없음"}). 기도 제목은 이 기기에 저장했습니다.`, "error");
+  if (error) return setReportMsg(`저장하지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
   st.saved = snapshot;
   st.loaded = true;
   setReportMsg("저장했습니다.", "ok");
@@ -528,118 +417,6 @@ reportPrayerCopy.addEventListener("click", async () => {
   const text = st.prayer.trim();
   if (!text) return setReportMsg("복사할 기도 제목이 없습니다.", "warn");
   await copyAndReport(text);
-});
-
-// CSV 한 칸: 따옴표로 감싸고, 엑셀이 수식으로 읽는 시작 문자(= + - @)는 앞에 '를 붙여 막는다 (가져올 때 다시 뗀다)
-const csvCell = v => {
-  const s = String(v ?? "");
-  return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`;
-};
-const unguardCell = s => s.replace(/^'(?=[=+\-@\t\r])/, "");
-
-// 선택한 파일(JSON·CSV·엑셀)을 {key, text} 목록으로 바꾼다. 형식이 맞지 않으면 null
-async function readPrayerFile(file) {
-  const ext = (file.name.split(".").pop() || "").toLowerCase();
-  if (ext === "json") {
-    try {
-      const data = JSON.parse(await file.text());
-      return data?.version === PRAYER_BACKUP_VERSION && Array.isArray(data.items) ? data.items : null;
-    } catch {
-      return null;
-    }
-  }
-  if (!["csv", "xlsx", "xls"].includes(ext) || !window.XLSX) return null;
-  try {
-    // 엑셀이 날짜로 바꿔 저장했어도 yyyy-mm-dd 문자열로 읽는다
-    const wb = ext === "csv"
-      ? XLSX.read((await file.text()).replace(/^\uFEFF/, ""), { type: "string", raw: true })
-      : XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: true });
-    if (!rows.length || !("좌석ID" in rows[0] && "일자" in rows[0] && "기도제목" in rows[0])) return null;
-    const dayOf = v => (v instanceof Date ? v.toLocaleDateString("sv-SE") : String(v).trim());
-    return rows.map(r => ({
-      key: `${String(r["좌석ID"]).trim()}|${dayOf(r["일자"])}`,
-      text: unguardCell(String(r["기도제목"] ?? "")),
-    }));
-  } catch {
-    return null;
-  }
-}
-
-// 기도 제목 백업: 이 기기의 기도 제목을 CSV(엑셀로 열림)로 내보내고, 다른 기기·주소에서 CSV·엑셀·JSON으로 가져온다 (서버로는 보내지 않는다)
-reportPrayerExport.addEventListener("click", async () => {
-  if (!role) return setReportMsg("로그인한 뒤에 내보낼 수 있습니다.", "warn");
-  let items;
-  try {
-    // 이 기기에는 다른 운영자가 저장한 목장 것도 있을 수 있어, 내 담당 목장만 내보낸다
-    items = (await prayerAll()).filter(it => role === "admin" || mySeats.includes(it.key.split("|")[0]));
-  } catch {
-    return setReportMsg("이 브라우저의 기도 제목을 읽지 못했습니다.", "error");
-  }
-  if (!items.length) return setReportMsg("내보낼 기도 제목이 없습니다.", "warn");
-  // UTF-8 BOM을 붙여야 엑셀에서 한글이 깨지지 않는다
-  const lines = [["좌석ID", "일자", "기도제목"].map(csvCell).join(",")];
-  for (const it of items) {
-    const [seat, day] = it.key.split("|");
-    lines.push([seat, day, it.text].map(csvCell).join(","));
-  }
-  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `prayer-backup-${new Date().toLocaleDateString("sv-SE")}.csv`;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setReportMsg(`기도 제목 ${items.length}건을 내보냈습니다. 파일에는 적은 내용이 그대로 들어 있으니 이름을 가려서 적은 내용만 담고 안전한 곳에만 보관하세요.`, "ok");
-});
-reportPrayerImport.addEventListener("click", () => reportPrayerFile.click());
-reportPrayerFile.addEventListener("change", async () => {
-  const file = reportPrayerFile.files[0];
-  reportPrayerFile.value = ""; // 같은 파일을 다시 골라도 change가 오게 한다
-  if (!file) return;
-  const bad = () => setReportMsg("기도 제목 백업 파일이 아닙니다.", "error");
-  if (file.size > PRAYER_FILE_MAX) return bad();
-  const items = await readPrayerFile(file);
-  if (!items || items.length > PRAYER_ITEMS_MAX) return bad();
-  if (!role) return setReportMsg("로그인한 뒤에 가져올 수 있습니다.", "warn");
-  reportPrayerImport.disabled = reportPrayerExport.disabled = true; // 연속 실행 방지
-  let added = 0, kept = 0, skipped = 0, failed = 0;
-  const addedKeys = [];
-  for (const it of items) {
-    const key = String(it?.key ?? "");
-    const text = typeof it?.text === "string" ? it.text.trim() : "";
-    const [seat, day] = key.split("|");
-    // 형식이 틀렸거나 없는 목장·날짜이거나 담당 목장이 아니면 건너뛴다
-    if (!PRAYER_KEY_RE.test(key) || !text || text.length > PRAYER_TEXT_MAX || Number.isNaN(Date.parse(day))
-      || !SEATS.some(s => s.id === seat) || !(role === "admin" || mySeats.includes(seat))) {
-      skipped++;
-      continue;
-    }
-    const res = await prayerAdd(key, text);
-    if (res === "added") {
-      added++;
-      addedKeys.push(key);
-    } else if (res === "kept") kept++;
-    else failed++;
-  }
-  reportPrayerImport.disabled = reportPrayerExport.disabled = false;
-  const parts = [`기도 제목 ${added}건을 가져왔습니다.`];
-  if (kept) parts.push(`이미 있어 건너뜀 ${kept}건.`);
-  if (skipped) parts.push(`형식·권한 문제로 건너뜀 ${skipped}건.`);
-  if (failed) parts.push(`저장 실패 ${failed}건.`);
-  const msg = parts.join(" ");
-  // 입력이 없는 키는 캐시를 비워 새로 불러오게 하고, 입력 중인 키는 기도 제목이 비어 있을 때만 가져온 값을 채운다 (저장 때 지워지지 않게)
-  for (const [k, st] of reportStates) {
-    if (!isDirtyState(st)) reportStates.delete(k);
-    else if (!st.prayer.trim() && addedKeys.includes(k)) {
-      const v = await prayerGet(k);
-      if (!st.prayer.trim()) st.prayer = v; // 읽는 사이 입력했다면 덮어쓰지 않는다
-    }
-  }
-  if (reportSeat.value && reportDate.value) showReportKey(reportSeat.value, reportDate.value, msg);
-  else setReportMsg(msg, failed ? "error" : "ok");
 });
 
 // 저장하지 않은 입력이 남아 있으면 페이지를 떠날 때 브라우저 경고를 띄운다
