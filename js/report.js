@@ -1,5 +1,5 @@
 // 목장 보고: 목자(담당 목장)·admin이 목원별 출석·결석 사유와 목장 전체 기도 제목을 정리해 디모데 앱에 복사한다.
-// 입력은 화면 메모리에 두고, '저장'을 눌렀을 때만 마스킹 이름 기준으로 서버(pasture_map_save_report)에 올린다. localStorage 등 브라우저 저장소는 쓰지 않는다. sb·role·mySeats·findRoster·maskName은 app.js 전역이라 함수 안에서만 쓴다.
+// 입력은 화면 메모리에 두고, '저장'을 눌렀을 때만 마스킹 이름 기준으로 서버(pasture_map_save_report)에 올린다. 기도 제목만 서버가 아닌 이 기기의 IndexedDB에 저장한다. localStorage·sessionStorage는 쓰지 않는다. sb·role·mySeats·findRoster·maskName은 app.js 전역이라 함수 안에서만 쓴다.
 // reportBtn·reportDlg 선언은 attendance.js에 있다.
 const REPORT_ITEMS = [
   { key: "onsite", label: "주일예배 현장" },
@@ -28,6 +28,69 @@ const reportStates = new Map();
 let reportKey = null; // 지금 화면에 보이는 키
 
 const reportKeyOf = (seatId, date) => `${seatId}|${date}`;
+
+// 기도 제목은 서버에 올리지 않고 이 기기의 IndexedDB에만 둔다 (키: 좌석ID|일자). 실패해도 화면은 계속 동작한다.
+let prayerDbPromise = null;
+function openPrayerDb() {
+  if (!prayerDbPromise) {
+    prayerDbPromise = new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("no-indexeddb"));
+      const req = indexedDB.open("pasture_map_prayer", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("prayers");
+      req.onsuccess = () => {
+        req.result.onversionchange = () => req.result.close(); // 다른 탭의 버전 올림을 막지 않는다
+        resolve(req.result);
+      };
+      req.onerror = () => reject(req.error);
+    }).catch(err => {
+      prayerDbPromise = null; // 실패를 캐시하지 않아 다음에 다시 열어 본다
+      throw err;
+    });
+  }
+  return prayerDbPromise;
+}
+async function prayerStore(mode) {
+  const db = await openPrayerDb();
+  return db.transaction("prayers", mode).objectStore("prayers");
+}
+const idbRequest = req => new Promise((resolve, reject) => {
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+});
+async function prayerGet(key) {
+  try {
+    return String((await idbRequest((await prayerStore("readonly")).get(key))) ?? "");
+  } catch {
+    return "";
+  }
+}
+// 이 목장(좌석)으로 저장된 일자 목록 (키가 `좌석ID|일자`라서 접두사로 거른다)
+async function prayerDays(seatId) {
+  try {
+    const keys = await idbRequest((await prayerStore("readonly")).getAllKeys());
+    const prefix = `${seatId}|`;
+    return keys.filter(k => typeof k === "string" && k.startsWith(prefix)).map(k => k.slice(prefix.length));
+  } catch {
+    return [];
+  }
+}
+// 빈 값이면 지운다. 트랜잭션이 커밋(oncomplete)된 뒤에야 성공으로 돌려준다 (용량 부족은 커밋 때 드러난다).
+async function prayerPut(key, text) {
+  try {
+    const db = await openPrayerDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("prayers", "readwrite");
+      const store = tx.objectStore("prayers");
+      if (text) store.put(text, key);
+      else store.delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 const collapseText = text => text.replace(/\s+/g, " ").trim(); // 줄바꿈을 공백 하나로 접는다
 
 function newMember() {
@@ -286,32 +349,38 @@ async function refreshSavedList(seatId, date) {
     o.textContent = n ? `저장된 보고 ${n}건` : "저장된 보고 없음";
     return o;
   };
-  if (!sb) return reportSaved.replaceChildren(blank(0));
-  const { data, error } = await sb.rpc("pasture_map_list_reports", { p_seat: seatId });
+  const [res, local] = await Promise.all([
+    sb ? sb.rpc("pasture_map_list_reports", { p_seat: seatId }) : { data: null, error: null },
+    prayerDays(seatId),
+  ]);
   if (reportSeat.value !== seatId) return; // 그 사이 목장이 바뀌었으면 버린다
-  const rows = error ? [] : data ?? [];
-  reportSaved.replaceChildren(blank(rows.length), ...rows.map(r => {
+  // 서버에 저장된 일자와 이 기기(IndexedDB)에 저장된 기도 제목 일자를 합쳐 최신순으로 보여 준다
+  const days = [...new Set([...(res.error ? [] : res.data ?? []).map(r => r.report_day), ...local])].sort().reverse();
+  reportSaved.replaceChildren(blank(days.length), ...days.map(day => {
     const o = document.createElement("option");
-    o.value = r.report_day;
-    o.textContent = r.report_day;
+    o.value = day;
+    o.textContent = day;
     return o;
   }));
-  reportSaved.value = rows.some(r => r.report_day === date) ? date : "";
+  reportSaved.value = days.includes(date) ? date : "";
 }
 
-// 서버에 저장된 보고를 이 키의 상태로 불러온다 (사용자가 이미 입력한 키는 덮어쓰지 않는다). 실패해도 QR 불러오기는 계속한다.
+// 서버에 저장된 보고와 이 기기의 기도 제목을 이 키의 상태로 불러온다 (사용자가 이미 입력한 키는 덮어쓰지 않는다). 실패해도 QR 불러오기는 계속한다.
 async function loadSavedReport(st) {
-  if (!sb || st.loaded) return "";
-  const { data, error } = await sb.rpc("pasture_map_get_report", { p_seat: st.seatId, p_day: st.date });
-  if (error) return "";
-  st.loaded = true;
-  if (!data?.length) return "";
-  const saved = data[0];
+  if (st.loaded) return "";
+  const [local, res] = await Promise.all([
+    prayerGet(reportKeyOf(st.seatId, st.date)),
+    sb ? sb.rpc("pasture_map_get_report", { p_seat: st.seatId, p_day: st.date }) : { data: null, error: null },
+  ]);
+  if (sb && !res.error) st.loaded = true;
+  const saved = res.error ? null : res.data?.[0];
+  const prayer = local;
+  if (!saved && !prayer) return "";
   const info = "저장된 보고를 불러왔습니다.";
   if (isDirtyState(st)) return ""; // 이미 입력한 키는 덮어쓰지 않는다
-  st.place = saved.place ?? "";
-  st.prayer = saved.prayer ?? "";
-  for (const [name, v] of Object.entries(saved.members ?? {})) {
+  st.place = saved?.place ?? "";
+  st.prayer = prayer;
+  for (const [name, v] of Object.entries(saved?.members ?? {})) {
     const m = getMember(st, name);
     for (const { key } of REPORT_ITEMS) {
       const status = v?.status?.[key];
@@ -335,11 +404,17 @@ async function saveReport() {
   if (!sb) return setReportMsg("서버에 연결되지 않아 저장할 수 없습니다.", "error");
   const snapshot = serializeReport(st);
   reportSave.disabled = true;
+  // 기도 제목은 서버에 열이 없다. 이 기기의 IndexedDB에 먼저 저장하고, 실패하면 저장을 멈춘다.
+  const prayerOk = await prayerPut(reportKeyOf(st.seatId, st.date), st.prayer.trim());
+  if (!prayerOk) {
+    reportSave.disabled = false;
+    return setReportMsg("이 브라우저에 기도 제목을 저장하지 못해 저장을 멈췄습니다.", "error");
+  }
   const { error } = await sb.rpc("pasture_map_save_report", {
-    p_seat: st.seatId, p_day: st.date, p_place: st.place.trim(), p_prayer: st.prayer.trim(), p_members: reportMembersOf(st),
+    p_seat: st.seatId, p_day: st.date, p_place: st.place.trim(), p_members: reportMembersOf(st),
   });
   reportSave.disabled = false;
-  if (error) return setReportMsg(`저장하지 못했습니다 (오류 ${error.code ?? "알 수 없음"})`, "error");
+  if (error) return setReportMsg(`서버에 저장하지 못했습니다 (오류 ${error.code ?? "알 수 없음"}). 기도 제목은 이 기기에 저장했습니다.`, "error");
   st.saved = snapshot;
   st.loaded = true;
   setReportMsg("저장했습니다.", "ok");
