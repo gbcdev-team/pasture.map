@@ -530,7 +530,43 @@ reportPrayerCopy.addEventListener("click", async () => {
   await copyAndReport(text);
 });
 
-// 기도 제목 백업: 이 기기의 기도 제목을 JSON 파일로 내보내고, 다른 기기·주소에서 가져온다 (서버로는 보내지 않는다)
+// CSV 한 칸: 따옴표로 감싸고, 엑셀이 수식으로 읽는 시작 문자(= + - @)는 앞에 '를 붙여 막는다 (가져올 때 다시 뗀다)
+const csvCell = v => {
+  const s = String(v ?? "");
+  return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`;
+};
+const unguardCell = s => s.replace(/^'(?=[=+\-@\t\r])/, "");
+
+// 선택한 파일(JSON·CSV·엑셀)을 {key, text} 목록으로 바꾼다. 형식이 맞지 않으면 null
+async function readPrayerFile(file) {
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (ext === "json") {
+    try {
+      const data = JSON.parse(await file.text());
+      return data?.version === PRAYER_BACKUP_VERSION && Array.isArray(data.items) ? data.items : null;
+    } catch {
+      return null;
+    }
+  }
+  if (!["csv", "xlsx", "xls"].includes(ext) || !window.XLSX) return null;
+  try {
+    // 엑셀이 날짜로 바꿔 저장했어도 yyyy-mm-dd 문자열로 읽는다
+    const wb = ext === "csv"
+      ? XLSX.read((await file.text()).replace(/^\uFEFF/, ""), { type: "string", raw: true })
+      : XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: true });
+    if (!rows.length || !("좌석ID" in rows[0] && "일자" in rows[0] && "기도제목" in rows[0])) return null;
+    const dayOf = v => (v instanceof Date ? v.toLocaleDateString("sv-SE") : String(v).trim());
+    return rows.map(r => ({
+      key: `${String(r["좌석ID"]).trim()}|${dayOf(r["일자"])}`,
+      text: unguardCell(String(r["기도제목"] ?? "")),
+    }));
+  } catch {
+    return null;
+  }
+}
+
+// 기도 제목 백업: 이 기기의 기도 제목을 CSV(엑셀로 열림)로 내보내고, 다른 기기·주소에서 CSV·엑셀·JSON으로 가져온다 (서버로는 보내지 않는다)
 reportPrayerExport.addEventListener("click", async () => {
   if (!role) return setReportMsg("로그인한 뒤에 내보낼 수 있습니다.", "warn");
   let items;
@@ -541,11 +577,17 @@ reportPrayerExport.addEventListener("click", async () => {
     return setReportMsg("이 브라우저의 기도 제목을 읽지 못했습니다.", "error");
   }
   if (!items.length) return setReportMsg("내보낼 기도 제목이 없습니다.", "warn");
-  const blob = new Blob([JSON.stringify({ version: PRAYER_BACKUP_VERSION, items }, null, 2)], { type: "application/json" });
+  // UTF-8 BOM을 붙여야 엑셀에서 한글이 깨지지 않는다
+  const lines = [["좌석ID", "일자", "기도제목"].map(csvCell).join(",")];
+  for (const it of items) {
+    const [seat, day] = it.key.split("|");
+    lines.push([seat, day, it.text].map(csvCell).join(","));
+  }
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `prayer-backup-${new Date().toLocaleDateString("sv-SE")}.json`;
+  a.download = `prayer-backup-${new Date().toLocaleDateString("sv-SE")}.csv`;
   document.body.append(a);
   a.click();
   a.remove();
@@ -559,18 +601,13 @@ reportPrayerFile.addEventListener("change", async () => {
   if (!file) return;
   const bad = () => setReportMsg("기도 제목 백업 파일이 아닙니다.", "error");
   if (file.size > PRAYER_FILE_MAX) return bad();
-  let data;
-  try {
-    data = JSON.parse(await file.text());
-  } catch {
-    return bad();
-  }
-  if (data?.version !== PRAYER_BACKUP_VERSION || !Array.isArray(data.items) || data.items.length > PRAYER_ITEMS_MAX) return bad();
+  const items = await readPrayerFile(file);
+  if (!items || items.length > PRAYER_ITEMS_MAX) return bad();
   if (!role) return setReportMsg("로그인한 뒤에 가져올 수 있습니다.", "warn");
   reportPrayerImport.disabled = reportPrayerExport.disabled = true; // 연속 실행 방지
   let added = 0, kept = 0, skipped = 0, failed = 0;
   const addedKeys = [];
-  for (const it of data.items) {
+  for (const it of items) {
     const key = String(it?.key ?? "");
     const text = typeof it?.text === "string" ? it.text.trim() : "";
     const [seat, day] = key.split("|");
