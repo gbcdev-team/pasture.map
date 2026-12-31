@@ -2,7 +2,6 @@
 
 처리한 항목은 지운다.
 
-- [ ] **사용자 브라우저 실사용 확인(최우선):** SW 수정(`b60301b`) 뒤 실제 브라우저에서 목원 명단·아이콘·⋯ 메뉴가 두 번째 방문 이후에도 나오는지. 안 나오면 2~3번 새로고침하거나 Clear site data. 배포 사이트는 Playwright로만 확인했다.
 - [ ] **420px 입력칸 + 78dvh 바텀시트 실기기 확인:** 안쪽 스크롤이 겹쳐 거슬리는지(code-reviewer Minor). 데스크톱 `.popup-body`는 아직 `60vh`.
 - [ ] **로그인 방식 결정(보류):** 매직 링크 유지 중. 패스키 계획(`.claude/plans/parallel-forging-taco.md`)은 도메인(RP ID) 확정 후에만 시작. 커스텀 도메인 구입 여부가 먼저 ([supabase-state.md](supabase-state.md)).
 - [ ] **Vercel 이전 후속:** Supabase Auth URL Configuration(Site URL·Redirect URLs)에 Vercel 주소가 들어 있는지, 옛 GitHub Pages 사이트 정리 여부, `og:image` 절대 주소가 아직 옛 GitHub Pages 주소.
