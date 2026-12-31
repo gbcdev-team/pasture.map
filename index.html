@@ -13,14 +13,14 @@
   <meta name="apple-mobile-web-app-title" content="좌석 배치도">
   <meta property="og:type" content="website">
   <meta property="og:title" content="2027년 좌석 배치도">
-  <meta property="og:image" content="https://gbcdev-team.github.io/pasture.map/assets/og-image.jpg">
+  <meta property="og:image" content="https://pasturemap-gamma.vercel.app/assets/og-image.jpg">
   <meta property="og:image:width" content="1600">
   <meta property="og:image:height" content="800">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=77">
+  <link rel="stylesheet" href="css/style.css?v=78">
 </head>
 <body>
   <header>
@@ -209,20 +209,25 @@
         <label for="reportPrayer">기도 제목 (목장 전체)</label>
         <textarea id="reportPrayer" class="field report-prayer-all" rows="14" placeholder="기도 제목 (이름은 홍*동처럼 가려서 적어 주세요)" aria-label="기도 제목 (목장 전체)"></textarea>
         <button id="reportPrayerCopy" class="btn primary" type="button"><i data-lucide="copy"></i>기도 제목 복사</button>
+        <div class="report-backup">
+          <button id="reportPrayerExport" class="btn" type="button"><i data-lucide="download"></i>내보내기</button>
+          <button id="reportPrayerImport" class="btn" type="button"><i data-lucide="upload"></i>가져오기</button>
+        </div>
+        <input id="reportPrayerFile" type="file" accept=".json,application/json" hidden>
       </div>
       <button id="reportSave" class="btn primary" type="button">저장</button>
-      <p class="count">QR 출석자는 주일예배 현장 출석으로 채워집니다. '저장'을 누르면 이 목장·일자의 보고가 서버에 저장되며, 저장하지 않은 입력은 새로고침하면 사라집니다.</p>
+      <p class="count">QR 출석자는 주일예배 현장 출석으로 채워집니다. '저장'을 누르면 이 목장·일자의 보고가 서버에 저장되며, 저장하지 않은 입력은 새로고침하면 사라집니다. 기도 제목은 이 기기에만 저장되므로 기기를 바꾸기 전에 '내보내기'로 파일을 받아 두세요.</p>
     </div>
   </dialog>
 
-  <script src="js/data/seats.js?v=77"></script>
-  <script src="js/data/members.js?v=77"></script>
-  <script src="js/config.js?v=77"></script>
-  <script src="js/select.js?v=77"></script>
-  <script src="js/datepicker.js?v=77"></script>
-  <script src="js/attendance.js?v=77"></script>
-  <script src="js/report.js?v=77"></script>
-  <script src="js/app.js?v=77"></script>
-  <script src="js/pwa.js?v=77"></script>
+  <script src="js/data/seats.js?v=78"></script>
+  <script src="js/data/members.js?v=78"></script>
+  <script src="js/config.js?v=78"></script>
+  <script src="js/select.js?v=78"></script>
+  <script src="js/datepicker.js?v=78"></script>
+  <script src="js/attendance.js?v=78"></script>
+  <script src="js/report.js?v=78"></script>
+  <script src="js/app.js?v=78"></script>
+  <script src="js/pwa.js?v=78"></script>
 </body>
 </html>

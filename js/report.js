@@ -19,6 +19,14 @@ const reportPrayer = document.getElementById("reportPrayer");
 const reportPrayerCopy = document.getElementById("reportPrayerCopy");
 const reportSave = document.getElementById("reportSave");
 const reportSaved = document.getElementById("reportSaved");
+const reportPrayerExport = document.getElementById("reportPrayerExport");
+const reportPrayerImport = document.getElementById("reportPrayerImport");
+const reportPrayerFile = document.getElementById("reportPrayerFile");
+const PRAYER_BACKUP_VERSION = 1;
+const PRAYER_KEY_RE = /^[A-Z]\d+\|\d{4}-\d{2}-\d{2}$/; // 좌석ID|일자
+const PRAYER_FILE_MAX = 2 * 1024 * 1024;
+const PRAYER_TEXT_MAX = 20000;
+const PRAYER_ITEMS_MAX = 2000;
 enhanceSelect(reportSeat);
 enhanceSelect(reportSaved);
 enhanceDate(reportDate);
@@ -89,6 +97,33 @@ async function prayerPut(key, text) {
     return true;
   } catch {
     return false;
+  }
+}
+// 이 기기에 저장된 기도 제목 전체 [{ key, text }] (내보내기용)
+async function prayerAll() {
+  const store = await prayerStore("readonly");
+  const [keys, vals] = await Promise.all([idbRequest(store.getAllKeys()), idbRequest(store.getAll())]);
+  return keys.map((key, i) => ({ key: String(key), text: String(vals[i] ?? "") })).filter(it => it.text);
+}
+// 키가 없을 때만 넣는다 (이미 있으면 "kept", 읽기·쓰기 오류는 "failed"). 한 트랜잭션이라 사이에 다른 저장이 끼어도 덮어쓰지 않는다.
+async function prayerAdd(key, text) {
+  try {
+    const db = await openPrayerDb();
+    return await new Promise(resolve => {
+      const tx = db.transaction("prayers", "readwrite");
+      let res = "added";
+      const req = tx.objectStore("prayers").add(text, key);
+      req.onerror = e => {
+        if (req.error?.name === "ConstraintError") {
+          e.preventDefault(); // 트랜잭션을 중단하지 않는다
+          res = "kept";
+        }
+      };
+      tx.oncomplete = () => resolve(res);
+      tx.onerror = tx.onabort = () => resolve(res === "kept" ? "kept" : "failed");
+    });
+  } catch {
+    return "failed";
   }
 }
 const collapseText = text => text.replace(/\s+/g, " ").trim(); // 줄바꿈을 공백 하나로 접는다
@@ -372,6 +407,7 @@ async function loadSavedReport(st) {
     prayerGet(reportKeyOf(st.seatId, st.date)),
     sb ? sb.rpc("pasture_map_get_report", { p_seat: st.seatId, p_day: st.date }) : { data: null, error: null },
   ]);
+  if (reportStates.get(reportKeyOf(st.seatId, st.date)) !== st) return ""; // 그 사이 캐시가 비워졌으면 버린다
   if (sb && !res.error) st.loaded = true;
   const saved = res.error ? null : res.data?.[0];
   const prayer = local;
@@ -492,6 +528,81 @@ reportPrayerCopy.addEventListener("click", async () => {
   const text = st.prayer.trim();
   if (!text) return setReportMsg("복사할 기도 제목이 없습니다.", "warn");
   await copyAndReport(text);
+});
+
+// 기도 제목 백업: 이 기기의 기도 제목을 JSON 파일로 내보내고, 다른 기기·주소에서 가져온다 (서버로는 보내지 않는다)
+reportPrayerExport.addEventListener("click", async () => {
+  if (!role) return setReportMsg("로그인한 뒤에 내보낼 수 있습니다.", "warn");
+  let items;
+  try {
+    // 이 기기에는 다른 운영자가 저장한 목장 것도 있을 수 있어, 내 담당 목장만 내보낸다
+    items = (await prayerAll()).filter(it => role === "admin" || mySeats.includes(it.key.split("|")[0]));
+  } catch {
+    return setReportMsg("이 브라우저의 기도 제목을 읽지 못했습니다.", "error");
+  }
+  if (!items.length) return setReportMsg("내보낼 기도 제목이 없습니다.", "warn");
+  const blob = new Blob([JSON.stringify({ version: PRAYER_BACKUP_VERSION, items }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `prayer-backup-${new Date().toLocaleDateString("sv-SE")}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setReportMsg(`기도 제목 ${items.length}건을 내보냈습니다. 파일에는 적은 내용이 그대로 들어 있으니 이름을 가려서 적은 내용만 담고 안전한 곳에만 보관하세요.`, "ok");
+});
+reportPrayerImport.addEventListener("click", () => reportPrayerFile.click());
+reportPrayerFile.addEventListener("change", async () => {
+  const file = reportPrayerFile.files[0];
+  reportPrayerFile.value = ""; // 같은 파일을 다시 골라도 change가 오게 한다
+  if (!file) return;
+  const bad = () => setReportMsg("기도 제목 백업 파일이 아닙니다.", "error");
+  if (file.size > PRAYER_FILE_MAX) return bad();
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    return bad();
+  }
+  if (data?.version !== PRAYER_BACKUP_VERSION || !Array.isArray(data.items) || data.items.length > PRAYER_ITEMS_MAX) return bad();
+  if (!role) return setReportMsg("로그인한 뒤에 가져올 수 있습니다.", "warn");
+  reportPrayerImport.disabled = reportPrayerExport.disabled = true; // 연속 실행 방지
+  let added = 0, kept = 0, skipped = 0, failed = 0;
+  const addedKeys = [];
+  for (const it of data.items) {
+    const key = String(it?.key ?? "");
+    const text = typeof it?.text === "string" ? it.text.trim() : "";
+    const [seat, day] = key.split("|");
+    // 형식이 틀렸거나 없는 목장·날짜이거나 담당 목장이 아니면 건너뛴다
+    if (!PRAYER_KEY_RE.test(key) || !text || text.length > PRAYER_TEXT_MAX || Number.isNaN(Date.parse(day))
+      || !SEATS.some(s => s.id === seat) || !(role === "admin" || mySeats.includes(seat))) {
+      skipped++;
+      continue;
+    }
+    const res = await prayerAdd(key, text);
+    if (res === "added") {
+      added++;
+      addedKeys.push(key);
+    } else if (res === "kept") kept++;
+    else failed++;
+  }
+  reportPrayerImport.disabled = reportPrayerExport.disabled = false;
+  const parts = [`기도 제목 ${added}건을 가져왔습니다.`];
+  if (kept) parts.push(`이미 있어 건너뜀 ${kept}건.`);
+  if (skipped) parts.push(`형식·권한 문제로 건너뜀 ${skipped}건.`);
+  if (failed) parts.push(`저장 실패 ${failed}건.`);
+  const msg = parts.join(" ");
+  // 입력이 없는 키는 캐시를 비워 새로 불러오게 하고, 입력 중인 키는 기도 제목이 비어 있을 때만 가져온 값을 채운다 (저장 때 지워지지 않게)
+  for (const [k, st] of reportStates) {
+    if (!isDirtyState(st)) reportStates.delete(k);
+    else if (!st.prayer.trim() && addedKeys.includes(k)) {
+      const v = await prayerGet(k);
+      if (!st.prayer.trim()) st.prayer = v; // 읽는 사이 입력했다면 덮어쓰지 않는다
+    }
+  }
+  if (reportSeat.value && reportDate.value) showReportKey(reportSeat.value, reportDate.value, msg);
+  else setReportMsg(msg, failed ? "error" : "ok");
 });
 
 // 저장하지 않은 입력이 남아 있으면 페이지를 떠날 때 브라우저 경고를 띄운다

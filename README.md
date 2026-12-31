@@ -4,9 +4,9 @@
 
 ## 실서버
 
-https://gbcdev-team.github.io/pasture.map/
+https://pasturemap-gamma.vercel.app/
 
-`main` 브랜치에 푸시하면 GitHub Pages로 배포됩니다.
+`main` 브랜치에 푸시하면 Vercel로 배포됩니다. 보안 헤더(CSP 등)는 [`vercel.json`](vercel.json)에서 관리합니다.
 
 ## 로컬 실행
 
