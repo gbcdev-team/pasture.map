@@ -459,7 +459,7 @@ div.report-reason { display: flex; align-items: stretch; gap: 8px; } /* [사유 
 .report-copy-one svg { width: 16px; height: 16px; }
 .report-result { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .login-form .report-result .btn { margin-top: 0; }
-.field.report-prayer-all { width: 100%; min-width: 0; height: auto; min-height: 320px; padding: 8px 12px; line-height: 1.5; resize: vertical; }
+.field.report-prayer-all { width: 100%; min-width: 0; height: auto; min-height: 420px; padding: 8px 12px; line-height: 1.5; resize: vertical; }
 @media (max-width: 600px) { .field.report-prayer-all { height: auto; font-size: 16px; } } /* .field 모바일 height:40px 덮어쓰기, iOS 확대 방지 */
 @media (hover: hover) {
   .report-opt:not([aria-pressed="true"]):hover { background: var(--accent); color: var(--accent-foreground); }
@@ -518,7 +518,7 @@ div.report-reason { display: flex; align-items: stretch; gap: 8px; } /* [사유 
   .popup-head { padding: 0 56px 0 16px; }
   .close { width: 40px; height: 40px; top: 8px; right: 10px; }
   .popup-body {
-    max-height: 65dvh;
+    max-height: 78dvh;
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
   }
 }
